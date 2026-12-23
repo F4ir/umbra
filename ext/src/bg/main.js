@@ -1,6 +1,6 @@
 import { api, hostOf, inList, isOn, noWww } from '../../lib/shared.js';
 import { change, data, getCfg } from './state.js';
-import { allowOnce, applyRules } from './rules.js';
+import { allowOnce, applyRules, letGo, watchOnce } from './rules.js';
 import { applyPrivacy, applyScripts } from './scripts.js';
 import { forgetHide, generic, insert, loadCosmetic, procedural, runScripts } from './hide.js';
 import { count, flush, icons, tab, watch } from './tabs.js';
@@ -38,7 +38,7 @@ async function toggleSite(host, off) {
   await applyAll();
 }
 
-watch(); watchPopups();
+watch(); watchPopups(); watchOnce();
 api.webNavigation.onCommitted.addListener(runScripts);
 api.alarms.onAlarm.addListener(a => { if (a.name === 'resume') applyAll(); if (a.name === 'update') update().catch(() => {}); if (a.name === 'yt') checkYoutube().catch(() => {}); if (a.name === 'self') checkSelf(); });
 api.contextMenus.onClicked.addListener((i, t) => { if (t && i.menuItemId === 'pick') pick(t.id); if (t && i.menuItemId === 'copy') copyLink(t.id, i.linkUrl ?? i.pageUrl ?? t.url); });
@@ -76,7 +76,9 @@ const page = {
     await applyAll(); return { failed };
   },
   async warned(m) { count(m.ad ? 'p' : 'm'); },
-  async anyway(m) { if (m.keep) { await change(c => { if (!inList(m.host, c.grabOk)) c.grabOk = [...c.grabOk, m.host]; }); await applyRules(); } else await allowOnce(m.host); },
+  // keep: the link or site you ticked "do not warn again" for.
+  async anyway(m, s) { if (m.keep) { await change(c => { if (!c.grabOk.includes(m.keep)) c.grabOk = [...c.grabOk, m.keep]; }); await applyRules(); } await allowOnce(m.host, s.tab.id, m.hold); },
+  async next(m, s) { await letGo(s.tab.id); },
 };
 // Messages from a web page's scripts: only these, and only about the page itself.
 const content = {

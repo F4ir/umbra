@@ -1,6 +1,7 @@
 # Sites made to collect the IP address of whoever opens a link. One per line.
 # Checked by hand. No ordinary link shorteners, and no sites that only show you your own address.
 grabify.link
+urlto.me
 grabify.world
 grabify.icu
 grabifyicu.com

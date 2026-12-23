@@ -31,7 +31,8 @@ Most ad blockers keep their best parts for a paid version, or let some ads throu
 **IP grabbers**
 - Someone sends you a link, you click it, and they have your IP address. Umbra stops links like Grabify and IPLogger before your browser connects to them.
 - Also works through short links, and for hidden pictures on other pages.
-- Not sure? Then Umbra says so. Links to visitor-logging services, tunnels to somebody's own computer, bare IP addresses and links that look like a grabber get a warning first. Open one anyway and Umbra remembers it.
+- Not sure? Then Umbra says so. Links to visitor-logging services, tunnels to somebody's own computer, bare IP addresses and links that look like a grabber get a warning first. Opening one anyway counts once, unless you tick "Do not warn again".
+- Open an IP grabber anyway and it cannot send you on by itself. Umbra first shows where it wants to go and waits for your answer.
 
 **Location and IP address**
 - A site that asks for your location, or looks up your IP address, gets nothing until you allow it. The question appears at the bottom left of the page. Closing it means no.
@@ -122,6 +123,7 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | Test | Question |
 |---|---|
 | `test/grab.mjs` | Does anything reach an IP grabber? |
+| `test/hold.mjs` | Does an IP grabber wait before it sends you on? |
 | `test/where.mjs` | Does Umbra ask before a site learns where you are? |
 | `test/asks.mjs` | How often does it ask on real sites? |
 | `test/strict.mjs` | Do the right windows close, and do the others open? |
