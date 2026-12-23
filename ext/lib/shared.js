@@ -21,7 +21,7 @@ export const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()
 export const defaults = {
   on: true, pauseUntil: 0, groups: {}, off: [], soft: [], dark: [], unlock: [], autoplay: false,
   yt: { on: true, skip: true, sponsor: true, cats: ['sponsor'], shorts: false, quality: '', noNext: false, awake: true, comments: false, focus: false }, channels: [],
-  cookies: true, popups: true, windows: true, pops: [], gpc: true, links: true, notify: true, webrtc: false, thirdParty: false, warn: true, grab: true, grabOk: [], loc: true, locYes: [], locNo: [],
+  cookies: true, popups: true, windows: true, pops: [], gpc: true, links: true, notify: true, webrtc: false, thirdParty: false, warn: true, grab: true, grabOk: [], grabNo: [], loc: true, locYes: [], locNo: [],
   badge: true, updates: true, filters: '', lists: [],
   theme: 'dark', accent: 'violet', lang: '', welcomed: false,
 };

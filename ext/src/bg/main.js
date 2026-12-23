@@ -1,6 +1,6 @@
 import { api, hostOf, inList, isOn, noWww } from '../../lib/shared.js';
 import { change, data, getCfg } from './state.js';
-import { allowOnce, applyRules, letGo, watchOnce } from './rules.js';
+import { allowOnce, applyRules, watchOnce } from './rules.js';
 import { applyPrivacy, applyScripts } from './scripts.js';
 import { forgetHide, generic, insert, loadCosmetic, procedural, runScripts } from './hide.js';
 import { count, flush, icons, tab, watch } from './tabs.js';
@@ -11,6 +11,7 @@ import { checkYoutube, fine, trouble, ytState } from './youtube.js';
 import { cleanLink } from '../../lib/clean.js';
 import { checkSelf } from './self.js';
 import { addList, afterInstall, removeList, saveFilters, takeJob, update } from './updates.js';
+const remember = async (x, yes) => { await change(c => { c.grabOk = c.grabOk.filter(y => y !== x); c.grabNo = c.grabNo.filter(y => y !== x); (yes ? c.grabOk : c.grabNo).push(x); }); await applyRules(); };
 
 async function applyAll() { forgetHide(); await Promise.all([applyRules(), applyScripts(), applyPrivacy(), icons(), timers()]); }
 async function timers() {
@@ -76,9 +77,9 @@ const page = {
     await applyAll(); return { failed };
   },
   async warned(m) { count(m.ad ? 'p' : 'm'); },
-  // keep: the link or site you ticked "do not warn again" for.
-  async anyway(m, s) { if (m.keep) { await change(c => { if (!c.grabOk.includes(m.keep)) c.grabOk = [...c.grabOk, m.keep]; }); await applyRules(); } await allowOnce(m.host, s.tab.id, m.hold); },
-  async next(m, s) { await letGo(s.tab.id); },
+  // keep: the link or site you ticked "remember this" for. An IP grabber only gets your address after your yes.
+  async anyway(m, s) { if (m.keep) await remember(m.keep, true); await allowOnce(m.host, s.tab.id); },
+  async refuse(m) { await remember(m.keep, false); },
 };
 // Messages from a web page's scripts: only these, and only about the page itself.
 const content = {

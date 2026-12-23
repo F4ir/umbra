@@ -75,22 +75,14 @@ export const applyRules = serial(async () => {
 });
 export const partOn = (c, want, p) => p.kind === 'custom' || (p.kind === 'list' ? c.lists.some(l => l.url === p.url && l.on) : want.has(p.id));
 
-// "Open anyway" on the warning page: this once, in this tab. As soon as the tab is somewhere else, the warning is back.
-// hold: an IP grabber may not send you on by itself. Where it wants to go is asked first, on blocked.html?next.
-export async function allowOnce(host, tab, hold) {
-  const have = await dnr.getSessionRules(), old = have.filter(r => !r.condition.tabIds || r.condition.tabIds.includes(tab)).map(r => r.id), id = Math.max(0, ...have.map(r => r.id)) + 1, here = { tabIds: [tab], resourceTypes: ['main_frame'] };
-  await dnr.updateSessionRules({ removeRuleIds: old, addRules: [{ id, priority: TOP, action: { type: 'allow' }, condition: { ...here, requestDomains: [host] } },
-    ...(hold ? [{ id: id + 1, priority: TOP, action: { type: 'redirect', redirect: { regexSubstitution: api.runtime.getURL('blocked.html') + '?next=' + encodeURIComponent(host) + '#\\0' } }, condition: { ...here, regexFilter: '^https?://.*', excludedRequestDomains: [host] } }] : [])] });
+// "Allow" or "Open anyway" on the warning page: this once, in this tab. As soon as the tab is somewhere else, the warning is back.
+const ofTab = async tab => (await dnr.getSessionRules()).filter(r => !r.condition.tabIds || r.condition.tabIds.includes(tab));
+const drop = async rules => { if (rules.length) await dnr.updateSessionRules({ removeRuleIds: rules.map(r => r.id) }); };
+export async function allowOnce(host, tab) {
+  await drop(await ofTab(tab)); const have = await dnr.getSessionRules();
+  await dnr.updateSessionRules({ addRules: [{ id: Math.max(0, ...have.map(r => r.id)) + 1, priority: TOP, action: { type: 'allow' }, condition: { requestDomains: [host], tabIds: [tab], resourceTypes: ['main_frame'] } }] });
 }
-const ofTab = async tab => (await dnr.getSessionRules()).filter(r => r.condition.tabIds?.includes(tab)), away = async rules => { if (rules.length) await dnr.updateSessionRules({ removeRuleIds: rules.map(r => r.id) }); };
-export const letGo = async tab => away(await ofTab(tab));
 export function watchOnce() {
-  const timers = new Map();
-  api.webNavigation.onCommitted.addListener(async d => {
-    if (d.frameId !== 0) return; clearTimeout(timers.get(d.tabId)); timers.delete(d.tabId); const rules = await ofTab(d.tabId); if (!rules.length) return;
-    if (rules.find(r => r.condition.requestDomains)?.condition.requestDomains[0] !== hostOf(d.url)) return away(rules);
-    // Still there after a while: then it is not a link that sends you on, and where you go next is your own choice.
-    timers.set(d.tabId, setTimeout(async () => away((await ofTab(d.tabId)).filter(r => r.action.type === 'redirect')), 20000));
-  });
-  api.tabs.onRemoved.addListener(id => { clearTimeout(timers.get(id)); timers.delete(id); letGo(id); });
+  api.webNavigation.onCommitted.addListener(async d => { if (d.frameId === 0) await drop((await ofTab(d.tabId)).filter(r => r.condition.requestDomains[0] !== hostOf(d.url))); });
+  api.tabs.onRemoved.addListener(async id => drop(await ofTab(id)));
 }

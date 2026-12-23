@@ -1,0 +1,9 @@
+// Do the services in ext/src/ui/unmask.js keep your address to themselves? Run this when one is added. node test/services.mjs
+const J = async (u, o = {}) => { const r = await fetch(u, { ...o, signal: AbortSignal.timeout(30000) }); return r; }, sleep = ms => new Promise(r => setTimeout(r, ms));
+const me = [await J('https://api.ipify.org').then(r => r.text()).catch(() => ''), await J('https://api6.ipify.org').then(r => r.text()).catch(() => '')].filter(Boolean); console.log('own addresses known:', me.length);
+const { uuid } = await J('https://webhook.site/token', { method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/json' }, body: '{}' }).then(r => r.json()); if (!uuid) { console.log('NOT CHECKED: webhook.site gives one free test page a day. Try again tomorrow.'); process.exit(2); }
+const S = { unshorten: u => 'https://unshorten.me/json/' + encodeURIComponent(u), microlink: u => 'https://api.microlink.io/?filter=url&url=' + encodeURIComponent(u) };
+await Promise.all(Object.entries(S).map(async ([n, f]) => { const t = Date.now(), r = await J(f(`https://webhook.site/${uuid}/${n}`)).then(async r => r.status + ' ' + (await r.text()).slice(0, 90).replace(/\s+/g, ' ').replaceAll(uuid, '<id>')).catch(e => e.name); console.log(n, ((Date.now() - t) / 1000).toFixed(1) + 's', r); }));
+await sleep(2500); const { data } = await J(`https://webhook.site/token/${uuid}/requests?per_page=50`, { headers: { accept: 'application/json' } }).then(r => r.json());
+for (const d of data) { const all = JSON.stringify(d); console.log('visit', d.url.split('/').at(-1), '| my address anywhere:', me.some(x => all.includes(x)) ? 'YES' : 'no', '| forwarded headers:', Object.keys(d.headers).filter(h => /forward|real-ip|client-ip|via|cf-/.test(h)).join() || 'none', '| browser name:', (d.user_agent ?? '').slice(0, 60)); }
+console.log('test page removed:', (await J(`https://webhook.site/token/${uuid}`, { method: 'DELETE' })).status);

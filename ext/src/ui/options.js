@@ -80,7 +80,7 @@ function pageSites() {
   return [h('h1', t.nav_sites), h('.card', h('h2', t.sitesT), h('p', t.sitesH),
     cfg.off.length ? h('.items', cfg.off.toSorted().map(x => h('.item', h('span', x), h('button.btn.bare', { type: 'button', onclick: async () => { cfg = await send({ what: 'site', host: x, off: false }); draw(); } }, t.remove)))) : h('p.empty', t.sitesNone),
     h('form.form', { onsubmit: add }, input, h('button.btn', { type: 'submit' }, t.add)), msg('site')),
-    ...[['pops', t.popsT, t.popsTH], ['locYes', t.locYes, t.locYesH], ['locNo', t.locNo, t.locNoH], ['grabOk', t.grabOk, t.grabOkH], ['soft', t.softT, t.softTH], ['dark', t.darkPage, t.darkT], ['unlock', t.unlock, t.unlockT]].filter(([k]) => cfg[k].length).map(([k, n, x]) => h('.card', h('h2', n), h('p', x), h('.items', cfg[k].toSorted().map(d => h('.item', h('span', d), h('button.btn.bare', { type: 'button', onclick: async () => { await set({ [k]: cfg[k].filter(y => y !== d) }); draw(); } }, t.remove))))))];
+    ...[['pops', t.popsT, t.popsTH], ['locYes', t.locYes, t.locYesH], ['locNo', t.locNo, t.locNoH], ['grabOk', t.grabOk, t.grabOkH], ['grabNo', t.grabNo, t.grabNoH], ['soft', t.softT, t.softTH], ['dark', t.darkPage, t.darkT], ['unlock', t.unlock, t.unlockT]].filter(([k]) => cfg[k].length).map(([k, n, x]) => h('.card', h('h2', n), h('p', x), h('.items', cfg[k].toSorted().map(d => h('.item', h('span', d), h('button.btn.bare', { type: 'button', onclick: async () => { await set({ [k]: cfg[k].filter(y => y !== d) }); draw(); } }, t.remove))))))];
 }
 async function saveText(text, key = 'text') {
   say(key, t.saving);
