@@ -1,6 +1,5 @@
 # Made by the build
 out/
-winkel/
 build/lists/
 build/node_modules/
 build/auto.log

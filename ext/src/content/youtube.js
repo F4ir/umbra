@@ -2,7 +2,7 @@
 (async () => {
   const cfg = await chrome.runtime.sendMessage({ what: 'yt' }).catch(() => null);
   if (!cfg?.on) return;
-  const $ = (s, r = document) => r.querySelector(s), nl = (navigator.language || '').startsWith('nl');
+  const $ = (s, r = document) => r.querySelector(s), nl = cfg.nl;
   // How this page was loaded. YouTube can drop the mark from the address later, so the address itself says nothing.
   const loadedOff = /[?&]umbra=off/.test(performance.getEntriesByType('navigation')[0]?.name ?? location.href);
   const videoId = () => new URLSearchParams(location.search).get('v') || /^\/(?:embed|shorts|live)\/([\w-]{11})/.exec(location.pathname)?.[1] || '';

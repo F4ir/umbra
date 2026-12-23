@@ -5,7 +5,7 @@ import { darkNow, float, isDark, speed, video, volume } from './video.js';
 import { eclipse, h, icon, look, send, toggle } from './base.js';
 
 const COLOR = { a: 'var(--ca)', t: 'var(--ct)', s: 'var(--cs)', c: 'var(--cc)' }, color = c => COLOR[c] ?? 'var(--co)';
-let cfg, tab, data, channel, kinds, open = new Set(), menu = '', vid = null, note = '';
+let cfg, news, tab, data, channel, kinds, open = new Set(), menu = '', vid = null, note = '';
 const host = () => noWww(hostOf(tab?.url ?? ''));
 const reload = () => chrome.tabs.reload(tab.id);
 
@@ -62,6 +62,7 @@ function draw() {
   document.body.classList.toggle('low', on && menu === 'tools');
   document.body.replaceChildren(...[
     h('header', eclipse(26), h('span', 'Umbra', h('small.by', 'made by F4ir')), h('button.btn.bare', { type: 'button', title: t.dash, 'aria-label': t.dash, onclick: () => page('home') }, icon('chart')), h('button.btn.bare', { type: 'button', title: t.settings, 'aria-label': t.settings, onclick: () => page('block') }, icon('gear'))),
+    news ? h('button.upd', { type: 'button', onclick: () => page('app') }, h('span', t.nvYes(news)), h('b', t.nvOpen)) : '',
     hero, facts.length ? h('.facts', facts.map(f => h('span', f))) : '',
     on && channel && !['tools', 'help'].includes(menu) ? h('section', h('.row', h('span', t.channel(channel.name), h('small', t.channelHint)), toggle(cfg.channels.some(c => c.id === channel.id), t.channel(channel.name), async v => { cfg = await send({ what: 'set', cfg: { channels: v ? [...cfg.channels, channel] : cfg.channels.filter(c => c.id !== channel.id) } }); reload(); }))) : '',
     on && menu === 'tools' ? tools() : on && menu === 'help' ? help() : on && menu === 'pause' ? '' : on ? h('section', rows.length ? h('.list', rows) : h('.row.mut', t.clean)) : off ? h('.facts', t.offHint) : '',
@@ -78,7 +79,7 @@ const page = async p => { await chrome.tabs.create({ url: chrome.runtime.getURL(
   // ?tab= is used by the tests, a normal popup looks at the tab in front.
   const id = +new URLSearchParams(location.search).get('tab');
   tab = id ? await chrome.tabs.get(id) : (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
-  cfg = (await send({ what: 'get' })).cfg; look(cfg);
+  ({ cfg, news } = await send({ what: 'get' })); look(cfg);
   await load();
   if (/(^|\.)youtube\.com$/.test(hostOf(tab?.url ?? ''))) channel = await chrome.tabs.sendMessage(tab.id, { what: 'channel' }, { frameId: 0 }).catch(() => null);
   draw();

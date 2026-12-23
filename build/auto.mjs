@@ -4,7 +4,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { execFileSync, s
 const dir = import.meta.dirname, root = path.resolve(dir, '..'), V = path.join(dir, 'vendor'), DAY = 864e5, P = (...a) => path.join(...a);
 const stateFile = P(dir, 'auto.json'), state = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : { engine: '1.78.0', built: 0 };
 const save = o => fs.writeFileSync(stateFile, JSON.stringify(Object.assign(state, o), null, 2));
-const log = s => { const l = new Date().toLocaleString('nl-NL') + '  ' + s; console.log(l); const f = P(dir, 'auto.log'), old = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(Boolean) : []; fs.writeFileSync(f, [...old.slice(-200), l].join('\n') + '\n'); };
+const log = s => { const l = new Date().toISOString().slice(0, 16).replace('T', ' ') + '  ' + s; console.log(l); const f = P(dir, 'auto.log'), old = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(Boolean) : []; fs.writeFileSync(f, [...old.slice(-200), l].join('\n') + '\n'); };
 const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 4; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
 const run = (args, env = {}) => { const r = spawnSync(process.execPath, args, { cwd: root, env: { ...process.env, ...env }, encoding: 'utf8', timeout: 300000, windowsHide: true }); return { ok: r.status === 0, text: ((r.stdout ?? '') + (r.stderr ?? '')).trim() }; };
 const swap = [['ubo', 'ubo'], ['flat', 'flat']], undo = () => { for (const [d] of swap) if (fs.existsSync(P(V, d + '.old'))) { fs.rmSync(P(V, d), { recursive: true, force: true }); fs.renameSync(P(V, d + '.old'), P(V, d)); } };

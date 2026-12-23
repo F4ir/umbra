@@ -10,5 +10,5 @@ const q = await b.ctx.newPage(); q.on('pageerror', e => console.log('popup', e.m
 await q.goto(`chrome-extension://${b.id}/popup.html?tab=${id}`); await sleep(900); await q.screenshot({ path: 'popup.png' });
 console.log((await q.innerText('body')).slice(0, 400));
 const o = await b.ctx.newPage(); o.on('pageerror', e => console.log('options', e.message));
-for (const x of ['welkom', 'home', 'block', 'yt', 'sites', 'rules', 'app']) { await o.goto(`chrome-extension://${b.id}/options.html#${x}`); if (x === 'home') await o.reload(); await sleep(500); await o.screenshot({ path: `opt-${x}.png`, fullPage: true }); }
+for (const x of ['welkom', 'home', 'block', 'calm', 'privacy', 'yt', 'sites', 'rules', 'look', 'app']) { await o.goto(`chrome-extension://${b.id}/options.html#${x}`); if (x === 'home') await o.reload(); await sleep(500); await o.screenshot({ path: `opt-${x}.png`, fullPage: true }); }
 console.log('errors', b.errors); await b.stop();

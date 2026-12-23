@@ -1,5 +1,5 @@
 // Closes new windows that belong to advertising networks. Strict: every window a site opens by itself.
-import { api, chain, hostOf, inList, isOn, noWww, site } from '../../lib/shared.js';
+import { api, chain, hostOf, inList, isNl, isOn, noWww, site } from '../../lib/shared.js';
 import { change, data, getCfg, groupOn } from './state.js';
 import { count, tab } from './tabs.js';
 import { toast } from './toast.js';
@@ -32,7 +32,7 @@ async function strict(tabId, url, from, c) {
   return true;
 }
 async function tell(opener, from, url, c) {
-  const nl = (c.lang || (navigator.language.startsWith('nl') ? 'nl' : 'en')) === 'nl', key = 'pop' + opener;
+  const nl = isNl(c), key = 'pop' + opener;
   await api.storage.session.set({ [key]: { url, host: noWww(from.host) } });
   const [title, ...b] = nl ? [from.ad ? 'Mogelijke reclame tegengehouden' : 'Venster tegengehouden', 'Openen', 'Hier altijd toestaan', 'Sluiten'] : [from.ad ? 'Possible ad stopped' : 'Window stopped', 'Open', 'Always allow here', 'Close'];
   await toast(opener, { title, host: hostOf(url), buttons: [[b[0], 'go', { what: 'popup' }], [b[1], 'no', { what: 'popup', always: true }], [b[2], 'bare', null]], ms: 9000 });

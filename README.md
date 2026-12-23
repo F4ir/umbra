@@ -58,32 +58,48 @@ Most ad blockers keep their best parts for a paid version, or let some ads throu
 | | |
 |---|---|
 | ![Overview](docs/screenshots/home.png) | ![An IP grabber is stopped](docs/screenshots/grabber.png) |
-| ![Blocking](docs/screenshots/block.png) | ![YouTube](docs/screenshots/yt.png) |
+| ![Privacy and safety](docs/screenshots/privacy.png) | ![YouTube](docs/screenshots/yt.png) |
 
-The numbers in the overview are examples.
+The numbers in the overview are examples. Every setting has its own tab, and you can search for one.
 
 ## Install
 
-Umbra is not in a store, so you add it by hand once.
+Umbra is not in a store, so your browser asks for one extra switch: Developer mode. It takes about a minute.
 
 **Edge, Chrome or Brave**
 
-1. Download `Umbra.zip` from the [latest release](../../releases/latest) and unpack it. Put the `Umbra` folder somewhere it can stay, your browser reads it from there.
-2. Open `edge://extensions`, `chrome://extensions` or `brave://extensions`.
-3. Turn on **Developer mode** and leave it on.
-4. Click **Load unpacked** and pick the `Umbra` folder.
-5. Turn off other ad blockers. Two at once makes sites slower and causes trouble on YouTube.
+1. Download `Umbra.zip` from the [latest release](../../releases/latest) and unpack it.
+2. Put the folder `Umbra` somewhere it can stay, for example in Documents. Your browser reads it from there.
+3. Open `start-here.html` in that folder. It shows the last three clicks and copies the address and the folder for you.
+
+Turn off other ad blockers. Two at once makes sites slower and causes trouble on YouTube.
+
+<p align="center"><img src="docs/screenshots/start.png" width="620" alt="The start page with the three steps"></p>
+
+<details>
+<summary>Rather use a command?</summary>
+
+Open PowerShell and run these lines. They download the zip and unpack it in your user folder, nothing else.
+
+```powershell
+cd ~
+curl.exe -fLo Umbra.zip https://github.com/F4ir/umbra/releases/latest/download/Umbra.zip
+Expand-Archive Umbra.zip . -Force
+start Umbra\start-here.html
+```
+
+The same lines also update Umbra.
+
+</details>
 
 **Firefox**
 
-1. Download `Umbra-Firefox.zip` from the same page and unpack it.
-2. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick `manifest.json`.
-
-Firefox removes it again when you close the browser. A permanent install needs a signature from Mozilla.
+Download `Umbra-Firefox.zip`, unpack it and open `start-here.html` in Firefox. Firefox removes Umbra again when you close the browser, because a permanent install needs a signature from Mozilla.
 
 **Updating**
 
-New filter rules arrive by themselves. For a new version of Umbra, unpack the new zip over the old folder. Umbra restarts within half an hour and keeps your settings.
+- Filter rules arrive by themselves, also for YouTube.
+- When there is a new version of Umbra, you get a message at the bottom right of your screen. Download the zip, unpack it over the old folder and click Restart under Updates and backup. Your settings are kept.
 
 ## How it keeps working
 
@@ -98,7 +114,14 @@ New filter rules arrive by themselves. For a new version of Umbra, unpack the ne
 
 ## Privacy
 
-Umbra collects nothing and has no server. It only goes online to fetch filter lists, and asks SponsorBlock for sponsor segments with a small piece of a code, so SponsorBlock cannot tell which video you watch. The statistics stay in your browser.
+Umbra collects nothing, has no server and no account. The statistics stay in your browser. It only goes online for this:
+
+| Where | Why |
+|---|---|
+| The filter lists | New rules, once a day and for YouTube every 3 hours |
+| GitHub | Once a day: is there a new version? You can turn this off |
+| [SponsorBlock](https://sponsor.ajay.app) | Sponsor segments on YouTube. It gets a small piece of a code, so it cannot tell which video you watch |
+| unshorten.me or microlink.io | Only when you choose Do not allow for an IP grabber. They get to see that link |
 
 ## Build it yourself
 
@@ -110,7 +133,7 @@ npm ci
 node build.mjs --fresh --zip
 ```
 
-The extensions end up in `out/umbra-chrome` and `out/umbra-firefox`. `--fresh` fetches the newest filter lists, `--zip` also makes a zip for each browser.
+The extensions end up in `out/umbra-chrome` and `out/umbra-firefox`. `--fresh` fetches the newest filter lists, `--zip` also makes the two zips for a release.
 
 | Folder | What |
 |---|---|
@@ -124,6 +147,8 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | Test | Question |
 |---|---|
 | `test/grab.mjs` | Does anything reach an IP grabber? |
+| `test/settings.mjs` | Does every switch in the settings work, and is nothing in there twice? |
+| `test/version.mjs` | Does Umbra say once that there is a new version? |
 | `test/unmask.mjs` | Does an IP grabber see anything before you choose Allow? |
 | `test/services.mjs` | Do the link services keep your IP address to themselves? |
 | `test/where.mjs` | Does Umbra ask before a site learns where you are? |
@@ -135,6 +160,10 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | `test/walls.mjs` | Do real sites ask to turn the blocker off? |
 
 `local.mjs`, `tools.mjs`, `firefox.mjs` and the YouTube tests run on Linux with Playwright, in a folder next to `umbra-chrome` and `umbra-firefox`.
+
+## Something not working?
+
+Try gentle mode for that site first. Still broken, or do you know an IP grabber Umbra misses? [Open an issue](../../issues) with the address of the page and what you saw.
 
 ## Thanks to
 

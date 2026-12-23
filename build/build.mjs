@@ -1,4 +1,4 @@
-// Builds the extension: node build.mjs [--fresh]
+// Builds the extension: node build.mjs [--fresh] [--zip]
 // --fresh downloads the newest filter lists first. --to <folder> only builds there, without touching the folder the browser uses.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -131,7 +131,7 @@ async function make(target) {
   await Promise.all([
     esbuild.build({ ...common, entryPoints: [src('bg/main.js')], outfile: path.join(out, 'bg.js'), format: 'esm' }),
     esbuild.build({ ...common, entryPoints: [src('compile.js')], outfile: path.join(out, 'compile.js'), format: 'esm' }),
-    esbuild.build({ ...common, entryPoints: { popup: src('ui/popup.js'), options: src('ui/options.js'), blocked: src('ui/blocked.js') }, outdir: out, format: 'iife' }),
+    esbuild.build({ ...common, entryPoints: { popup: src('ui/popup.js'), options: src('ui/options.js'), blocked: src('ui/blocked.js'), start: src('ui/start.js') }, outdir: out, format: 'iife' }),
     esbuild.build({ ...common, entryPoints: { cosmetic: src('content/cosmetic.js'), picker: src('content/picker.js'), youtube: src('content/youtube.js'), dpg: src('content/dpg.js'), links: src('content/links.js'), privacy: src('content/privacy.js'), notify: src('content/notify.js'), unlock: src('content/unlock.js'), autoplay: src('content/autoplay.js'), clicks: src('content/clicks.js'), geo: src('content/geo.js'), geoask: src('content/geoask.js') }, outdir: path.join(out, 'content'), format: 'iife' }),
   ]);
   w('content/procedural.js', fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-api.js'), 'utf8') + '\n' + fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-procedural-api.js'), 'utf8'));
@@ -158,10 +158,12 @@ async function make(target) {
 const outs = [];
 for (const t of ['chrome', 'firefox']) { const o = await make(t); outs.push(to ? o : place(o, path.join(root, 'out', path.basename(o)))); }
 if (!to) fs.rmSync(work, { recursive: true, force: true });
+// The two files people download, each with one folder in it.
 if (process.argv.includes('--zip')) for (const o of outs) {
-  const z = `${o}-${version}.zip`; fs.rmSync(z, { force: true });
+  const name = o.endsWith('firefox') ? 'Umbra-Firefox' : 'Umbra', tmp = fs.mkdtempSync(path.join(path.dirname(o), '.zip-')), z = path.join(path.dirname(o), name + '.zip');
+  // The browser makes _metadata itself.
+  fs.cpSync(o, path.join(tmp, name), { recursive: true, filter: f => path.basename(f) !== '_metadata' }); fs.rmSync(z, { force: true });
   // Windows has its own tar that can make a zip, the one from Git cannot.
-  if (process.platform === 'win32') execFileSync(path.join(process.env.SystemRoot, 'System32/tar.exe'), ['-a', '-c', '-f', z, ...fs.readdirSync(o).filter(f => f !== '_metadata')], { cwd: o });
-  else execFileSync('zip', ['-qr', z, '.', '-x', '_metadata/*'], { cwd: o });
-  log(path.basename(z), (fs.statSync(z).size / 1e6).toFixed(1) + ' MB');
+  if (process.platform === 'win32') execFileSync(path.join(process.env.SystemRoot, 'System32/tar.exe'), ['-a', '-c', '-f', z, name], { cwd: tmp }); else execFileSync('zip', ['-qr', z, name], { cwd: tmp });
+  fs.rmSync(tmp, { recursive: true, force: true }); log(path.basename(z), version, (fs.statSync(z).size / 1e6).toFixed(1) + ' MB');
 }

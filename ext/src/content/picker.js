@@ -2,7 +2,7 @@
 (() => {
   if (self.$umbraPick) { self.$umbraPick(); return; }
   if (self !== self.top) return;
-  const nl = (navigator.language || '').startsWith('nl');
+  const nl = self.umbraNl ?? (navigator.language || '').startsWith('nl');
   const T = nl ? { tip: 'Klik op wat je weg wilt hebben', more: 'Groter', less: 'Kleiner', hide: 'Verberg', stop: 'Annuleren', n: n => n === 1 ? '1 onderdeel' : n + ' onderdelen', again: 'Kies iets anders', done: 'Verborgen op deze site', undo: 'Terug te zetten bij Eigen regels' }
     : { tip: 'Click what you want to hide', more: 'Larger', less: 'Smaller', hide: 'Hide', stop: 'Cancel', n: n => n === 1 ? '1 element' : n + ' elements', again: 'Pick something else', done: 'Hidden on this site', undo: 'Undo it under My rules' };
   const host = document.createElement('div'); host.style.cssText = 'all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:none!important;display:block!important';

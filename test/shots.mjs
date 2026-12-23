@@ -1,5 +1,5 @@
 // Makes the pictures for the readme. node test/shots.mjs [ext]
-import path from 'node:path'; import { edge, sleep, root } from './edge.mjs'; setTimeout(() => { console.log('STOP'); process.exit(1); }, 80000).unref();
+import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { edge, sleep, root } from './edge.mjs'; setTimeout(() => { console.log('STOP'); process.exit(1); }, 80000).unref();
 const out = path.join(root, 'docs/screenshots') + '/', b = await edge(process.argv[2] ?? 'out/umbra-chrome'), at = async id => (await b.cmd('Target.attachToTarget', { targetId: id, flatten: true })).sessionId, o = (await b.cmd('Target.getTargets')).targetInfos.find(x => x.url.includes(b.id + '/options')), s = await at(o.targetId), ev = async x => (await b.cmd('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }, s)).result.value;
 await ev(`chrome.runtime.sendMessage({what:'set',cfg:{lang:'en',welcomed:true}})`);
 // Made-up numbers, so no real browsing ends up in a picture.
@@ -7,5 +7,7 @@ await ev(`(()=>{const days={},total={b:0,c:0,p:0,y:0,s:0,m:0},f=n=>String(n).pad
 const size = async (t, w, h) => b.cmd('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1.5, mobile: false }, await at(t.targetId));
 const p = await b.tab(); await p.go('https://www.theguardian.com/international'); await sleep(8000); const id = await ev(`chrome.tabs.query({url:'https://www.theguardian.com/*'}).then(t=>t[0]?.id)`);
 const m = await b.tab(); await size(m, 372, 560); await m.go(`chrome-extension://${b.id}/popup.html?tab=${id}`); await sleep(1800); await m.shot(out + 'menu.png');
-const q = await b.tab(); await size(q, 1240, 860); for (const x of ['home', 'block', 'yt']) { await q.go('about:blank'); await q.go(`chrome-extension://${b.id}/options.html#${x}`); await sleep(1500); await q.shot(out + x + '.png'); }
-await q.go('about:blank'); await q.go(`chrome-extension://${b.id}/blocked.html?ip#https://grabify.link/ABC123`); await sleep(1000); await q.shot(out + 'grabber.png'); await b.stop(); process.exit(0);
+const q = await b.tab(); await size(q, 1240, 860); for (const x of ['home', 'privacy', 'yt']) { await q.go('about:blank'); await q.go(`chrome-extension://${b.id}/options.html#${x}`); await sleep(1500); await q.shot(out + x + '.png'); }
+await q.go('about:blank'); await q.go(`chrome-extension://${b.id}/blocked.html?ip#https://grabify.link/ABC123`); await sleep(1000); await q.shot(out + 'grabber.png');
+// The start page, with a made-up folder instead of the one on this computer.
+await size(q, 760, 800); await q.go(pathToFileURL(path.join(path.resolve(process.argv[2] ?? 'out/umbra-chrome'), 'start-here.html')).href); await sleep(900); await q.js(`(()=>{document.querySelector('.card.new')?.remove();[...document.querySelectorAll('.cmd')].at(-1).textContent='C:\\\\Users\\\\you\\\\Documents\\\\Umbra'})()`); await q.shot(out + 'start.png'); await b.stop(); process.exit(0);

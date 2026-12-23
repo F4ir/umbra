@@ -1,5 +1,5 @@
 // A site wants to know where you are. It gets nothing until you say yes.
-import { api, hostOf, inList, isOn, noWww } from '../../lib/shared.js';
+import { api, hostOf, inList, isNl, isOn, noWww } from '../../lib/shared.js';
 import { HOOK, isPlace, LOOKUP } from '../../lib/where.js';
 import { applyRules } from './rules.js';
 import { applyScripts } from './scripts.js';
@@ -14,7 +14,7 @@ const open = (c, url, host) => !c.loc || !isOn(c) || !host || inList(host, [...c
 function ask(tab, host, kind, c) {
   const old = waiting.get(tab.id); if (old?.host === host) return old.p; old?.done(false);
   const w = { host, kind }; w.p = new Promise(y => { w.done = v => { clearTimeout(w.t); if (waiting.get(tab.id) === w) waiting.delete(tab.id); y(v); }; }); waiting.set(tab.id, w); w.t = setTimeout(() => w.done(false), 28000);
-  const t = T[(c.lang || (navigator.language.startsWith('nl') ? 'nl' : 'en'))] ?? T.en, m = yes => ({ what: 'where', yes, host });
+  const t = isNl(c) ? T.nl : T.en, m = yes => ({ what: 'where', yes, host });
   toast(tab.id, { title: t[kind][0], host, text: t[kind][1], buttons: [[t.yes, 'go', m(true)], [t.no, 'no', m(false)]], cross: m(false), crossLabel: t.x, gone: m(null), ms: 20000 }).then(ok => { if (!ok) w.done(false); });
   return w.p;
 }
