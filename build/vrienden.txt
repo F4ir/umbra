@@ -1,0 +1,21 @@
+UMBRA INSTALLEREN
+
+1. Pak deze zip uit en zet de map Umbra op een vaste plek, bijvoorbeeld in Documenten.
+   Verwijder of verplaats de map daarna niet, want je browser leest Umbra daaruit.
+2. Open in je browser:
+   Edge:   edge://extensions
+   Chrome: chrome://extensions
+3. Zet Ontwikkelaarsmodus aan en laat die aan staan.
+4. Klik op "Uitgepakte extensie laden" en kies de map Umbra.
+5. Zet andere adblockers uit.
+
+Klaar. Umbra haalt zelf nieuwe regels op, ook voor YouTube.
+
+Vraagt je browser of je extensies in ontwikkelaarsmodus wilt uitzetten? Kies dan voor behouden.
+
+NIEUWE VERSIE GEKREGEN?
+Pak de nieuwe zip uit over de oude map heen en kies "Bestanden vervangen".
+Umbra start zichzelf binnen een half uur opnieuw. Je instellingen blijven bewaard.
+
+Umbra is vrije software (GPL 3.0) en bouwt voort op uBlock Origin.
+De broncode krijg je van degene die je deze zip gaf.

@@ -1,0 +1,5 @@
+/* Turns the page around and turns pictures and videos back. */
+html{background:#fff!important;filter:invert(.9) hue-rotate(180deg)!important;color-scheme:light!important}
+img,video,canvas,iframe,embed,object,[style*="url("]:not(:has(img,video,canvas,iframe)){filter:invert(1) hue-rotate(180deg)!important}
+video:fullscreen,:fullscreen video,:fullscreen iframe,iframe:fullscreen,:fullscreen canvas,:fullscreen img{filter:none!important}
+@media print{html,img,video,canvas,iframe,embed,object,[style*="url("]{filter:none!important}}

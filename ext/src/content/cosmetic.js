@@ -1,0 +1,72 @@
+// Hides what is left of ads, banners and pop-ups on a page.
+import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '../../lib/shared.js';
+(async () => {
+  const host = location.hostname || hostOf(self.origin); if (!host || !document) return;
+  let top = host; try { const a = location.ancestorOrigins; if (a?.length) top = hostOf(a[a.length - 1]) || host; else if (self !== self.top) top = hostOf(document.referrer) || host; } catch { }
+  const names = [...chain(host), ...entities(host), '*'], nums = [...new Set(names.map(bucketOf))];
+  const got = await chrome.storage.local.get(['cfg', 'rx', 'urx', ...nums.map(n => 'h' + n), ...nums.map(n => 'u' + n)]);
+  const c = withDefaults(got.cfg);
+  if (!isOn(c) || inList(top, [...c.off, ...c.soft]) || inList(host, [...c.off, ...c.soft])) return;
+  if (/(^|\.)youtube(-nocookie)?\.com$/.test(host) && (!c.yt.on || (c.channels.length && /[?&]umbra=off/.test(location.search)))) return;
+
+  const order = ORDER, on = g => typeof g === 'string' ? g === 'c' || c.lists.some(l => l.on && 'l' + l.url === g) : order[g][0] === 'cookies' ? c.cookies : c.groups[order[g][0]] ?? order[g][1];
+  const hide = new Set(), except = new Set();
+  const take = sels => { for (const s of sels) if (s[0] === '!') except.add(s.slice(1)); else hide.add(s); };
+  const num = g => /^\d+$/.test(g) ? +g : g;
+  for (const n of nums) for (const b of [got['h' + n], got['u' + n]]) if (b) for (const h of names) if (Object.hasOwn(b, h)) for (const g in b[h]) if (on(num(g))) take(b[h][g]);
+  const here = host + location.pathname;
+  for (const [g, re, sels] of [...(got.rx ?? []), ...(got.urx ?? [])]) {
+    if (!on(num(g))) continue;
+    let ok = false; try { ok = re.startsWith('/') ? new RegExp(re.slice(1, -1)).test(host) : here.startsWith(re) || here.includes('.' + re); } catch { }
+    if (ok) take(sels);
+  }
+  for (const s of except) hide.delete(s);
+
+  const css = [], proc = [];
+  for (const s of hide) if (s[0] === '{') try { proc.push(JSON.parse(s)); } catch { } else css.push(s + '{display:none!important}');
+  if (css.length) {
+    const text = css.join('\n');
+    try { const sheet = new CSSStyleSheet(); sheet.replaceSync(text); document.adoptedStyleSheets.push(sheet); } catch { }
+    chrome.runtime.sendMessage({ what: 'insertCSS', css: text }).catch(() => {});
+  }
+  if (proc.length) {
+    await chrome.runtime.sendMessage({ what: 'procedural' }).catch(() => {});
+    if (self.ProceduralFiltererAPI) {
+      const api = new self.ProceduralFiltererAPI();
+      const easy = proc.filter(p => p.cssable), hard = proc.filter(p => !p.cssable);
+      if (easy.length) api.addDeclaratives(easy);
+      if (hard.length) api.addProcedurals(hard);
+    }
+  }
+
+  // General rules: tell the background which names the page uses, it adds what belongs to ads.
+  const seen = new Set(); let fresh = [], first = true, busy = false, timer, stop = false;
+  // An empty box far outside the screen is no ad but bait: a site puts it there to see whether somebody hides it. Leave it alone.
+  const bait = el => {
+    if (!el.style?.length || el.childElementCount || el.textContent.trim().length > 3) return false;
+    const s = el.style, far = v => parseFloat(v) <= -90, tiny = v => /^[0-2](\.\d+)?px$/.test(v);
+    return /absolute|fixed/.test(s.position) && (far(s.left) || far(s.top) || far(s.right) || far(s.bottom) || (tiny(s.width) && tiny(s.height)));
+  };
+  const look = el => {
+    if (bait(el)) return;
+    if (el.id) { const k = '#' + el.id; if (!seen.has(k)) { seen.add(k); fresh.push(k); } }
+    for (const n of el.classList) { const k = '.' + n; if (!seen.has(k)) { seen.add(k); fresh.push(k); } }
+  };
+  const scan = root => { if (root.nodeType !== 1) return; look(root); if (root.firstElementChild) for (const el of root.querySelectorAll('[id],[class]')) look(el); };
+  const send = async () => {
+    timer = undefined; if (stop || busy) return; if (!fresh.length && !first) return;
+    busy = true; const keys = fresh; fresh = [];
+    const r = await chrome.runtime.sendMessage({ what: 'generic', host, first, keys, except: [...except] }).catch(() => null);
+    first = false; busy = false;
+    if (r?.stop || !chrome.runtime?.id) { stop = true; mo.disconnect(); return; }
+    if (fresh.length) plan();
+  };
+  const plan = (ms = 60) => { timer ??= setTimeout(send, ms); };
+  const mo = new MutationObserver(ms => {
+    for (const m of ms) if (m.type === 'attributes') look(m.target); else for (const n of m.addedNodes) scan(n);
+    if (fresh.length) plan();
+  });
+  mo.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'] });
+  if (document.documentElement) scan(document.documentElement);
+  send();
+})();

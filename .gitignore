@@ -1,0 +1,26 @@
+# Made by the build
+out/
+winkel/
+build/lists/
+build/node_modules/
+build/auto.log
+build/auto.json
+build/auto-*
+*.tgz
+*.pem
+
+build/auto.lock
+
+# Only the parts of autoconsent that Umbra uses
+build/vendor/autoconsent/*
+!build/vendor/autoconsent/lib/
+!build/vendor/autoconsent/LICENSE
+!build/vendor/autoconsent/package.json
+!build/vendor/autoconsent/rules/
+build/vendor/autoconsent/rules/*
+!build/vendor/autoconsent/rules/compact-rules.json
+!build/vendor/autoconsent/dist/
+build/vendor/autoconsent/dist/*
+!build/vendor/autoconsent/dist/addon-mv3/
+build/vendor/autoconsent/dist/addon-mv3/*
+!build/vendor/autoconsent/dist/addon-mv3/content.bundle.js

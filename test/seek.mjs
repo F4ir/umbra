@@ -1,0 +1,9 @@
+// Can you jump around in a video? node seek.mjs <ext|none> ids...
+import { start, sleep, ready } from './lib.mjs'; const name = process.argv[2], ext = name === 'none' ? null : name; const b = await start(ext); if (ext?.startsWith('umbra')) await ready(b); else await sleep(ext ? 6000 : 0);
+await b.ctx.addCookies([{ name: 'SOCS', value: 'CAI', domain: '.youtube.com', path: '/' }]); const out = [];
+await Promise.all(process.argv.slice(3).map(async id => { const p = await b.ctx.newPage(); await p.goto('https://www.youtube.com/watch?v=' + id);
+  const st = () => p.evaluate(() => { const v = document.querySelector('video'), m = document.getElementById('movie_player'); if (v) { v.muted = true; if (v.paused) v.play().catch(() => {}); } return { t: v?.currentTime ?? 0, d: v?.duration, ad: m?.classList.contains('ad-showing'), ua: /; (\w+)\)/.exec(window.ytcfg?.data_?.INNERTUBE_CONTEXT?.client?.userAgent)?.[1] }; }).catch(() => ({ t: 0 }));
+  await sleep(1500); let s, t0 = Date.now(); while (Date.now() - t0 < 24000) { s = await st(); if (s.t > .5 && !s.ad) break; await sleep(200); } const first = ((Date.now() - t0) / 1000).toFixed(1), r = [];
+  for (const f of [.5, .8, .1]) { const goal = s.d * f; const bb = await p.locator('.ytp-progress-bar').boundingBox(); await p.mouse.move(bb.x + 50, bb.y - 80); await p.mouse.move(bb.x + bb.width * f, bb.y + 2); await p.mouse.click(bb.x + bb.width * f, bb.y + 2); t0 = Date.now(); let n; while (Date.now() - t0 < 9000) { n = await st(); if (!n.ad && Math.abs(n.t - goal) < 12 && (r.last ??= n.t, n.t > r.last + .4)) break; await sleep(150); } r.last = undefined; r.push(Math.abs(n.t - goal) < 12 && Date.now() - t0 < 9000 ? ((Date.now() - t0) / 1000).toFixed(1) + 's' : `STUCK at ${n.t.toFixed(0)}/${goal.toFixed(0)}`); }
+  out.push(`${id} first ${first}s ${s.ua ?? '-'} seeks ${r.join(' ')}`); }));
+console.log(name + '\n  ' + out.join('\n  ')); await b.stop();

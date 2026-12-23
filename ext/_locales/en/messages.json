@@ -1,0 +1,14 @@
+{
+  "name": {
+    "message": "Umbra"
+  },
+  "description": {
+    "message": "Fast, private ad blocker. Blocks ads, trackers, cookie notices and pop-ups, including on YouTube. No account needed."
+  },
+  "pick": {
+    "message": "Hide something on the page"
+  },
+  "toggle": {
+    "message": "Umbra on or off for this site"
+  }
+}

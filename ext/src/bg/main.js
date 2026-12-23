@@ -1,0 +1,108 @@
+import { api, hostOf, inList, isOn, noWww } from '../../lib/shared.js';
+import { change, data, getCfg } from './state.js';
+import { allowOnce, applyRules } from './rules.js';
+import { applyPrivacy, applyScripts } from './scripts.js';
+import { forgetHide, generic, insert, loadCosmetic, procedural, runScripts } from './hide.js';
+import { count, flush, icons, tab, watch } from './tabs.js';
+import { openPopup, watchPopups } from './popups.js';
+import { consent, isConsent, refused } from './consent.js';
+import { checkYoutube, fine, trouble, ytState } from './youtube.js';
+import { cleanLink } from '../../lib/clean.js';
+import { checkSelf } from './self.js';
+import { addList, afterInstall, removeList, saveFilters, takeJob, update } from './updates.js';
+
+async function applyAll() { forgetHide(); await Promise.all([applyRules(), applyScripts(), applyPrivacy(), icons(), timers()]); }
+async function timers() {
+  if (!FIREFOX && !(await api.alarms.get('self'))) await api.alarms.create('self', { periodInMinutes: 30 });
+  const c = await getCfg();
+  if (c.on && c.pauseUntil > Date.now()) await api.alarms.create('resume', { when: c.pauseUntil + 500 }); else await api.alarms.clear('resume');
+  if (c.updates) { if (!(await api.alarms.get('yt'))) await api.alarms.create('yt', { delayInMinutes: 1, periodInMinutes: 180 }); if (!(await api.alarms.get('update'))) await api.alarms.create('update', { delayInMinutes: 3, periodInMinutes: 1440 }); } else { await api.alarms.clear('update'); await api.alarms.clear('yt'); }
+}
+async function menus() {
+  await new Promise(r => api.contextMenus.removeAll(() => r()));
+  const m = (id, title, o = {}) => api.contextMenus.create({ id, title, documentUrlPatterns: ['http://*/*', 'https://*/*'], ...o }, () => void chrome.runtime.lastError);
+  const c = await getCfg(), nl = (c.lang || (navigator.language.startsWith('nl') ? 'nl' : 'en')) === 'nl';
+  m('pick', nl ? 'Verberg dit met Umbra' : 'Hide this with Umbra', { contexts: ['all'] });
+  m('copy', nl ? 'Kopieer schone link' : 'Copy clean link', { contexts: ['page', 'link', 'image', 'video'] });
+}
+// Copies in the page itself, that needs no extra permission.
+const copyLink = (tab, url) => api.scripting.executeScript({ target: { tabId: tab }, args: [cleanLink(url), (navigator.language || '').startsWith('nl') ? 'Schone link gekopieerd' : 'Clean link copied'], func: async (url, text) => {
+  let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch { const a = document.createElement('textarea'); a.value = url; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+  if (!ok) return; const d = document.createElement('div'); d.textContent = text; d.style.cssText = 'all:initial;position:fixed;right:20px;bottom:20px;z-index:2147483647;padding:11px 16px;border-radius:12px;background:#17141f;color:#f0edf8;border:1px solid #8b5cf6;font:500 14px system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.4)'; document.documentElement.append(d); setTimeout(() => d.remove(), 1800);
+} }).catch(() => {});
+const pick = async tabId => { await api.scripting.executeScript({ target: { tabId }, files: ['content/picker.js'] }).catch(() => {}); };
+async function toggleSite(host, off) {
+  host = noWww(host); if (!host) return;
+  await change(c => { const now = inList(host, c.off); if (off === now) return; c.off = off ?? !now ? [...c.off, host] : c.off.filter(h => !(host === h || host.endsWith('.' + h))); });
+  await applyAll();
+}
+
+watch(); watchPopups();
+api.webNavigation.onCommitted.addListener(runScripts);
+api.alarms.onAlarm.addListener(a => { if (a.name === 'resume') applyAll(); if (a.name === 'update') update().catch(() => {}); if (a.name === 'yt') checkYoutube().catch(() => {}); if (a.name === 'self') checkSelf(); });
+api.contextMenus.onClicked.addListener((i, t) => { if (t && i.menuItemId === 'pick') pick(t.id); if (t && i.menuItemId === 'copy') copyLink(t.id, i.linkUrl ?? i.pageUrl ?? t.url); });
+api.commands.onCommand.addListener(async (cmd, t) => { t ??= (await api.tabs.query({ active: true, lastFocusedWindow: true }))[0]; if (!t) return; if (cmd === 'pick') pick(t.id); else { await toggleSite(hostOf(t.url)); api.tabs.reload(t.id); } });
+
+const setup = async () => { await afterInstall(); await loadCosmetic(); await applyAll(); await menus(); };
+api.runtime.onInstalled.addListener(async d => { await setup(); if (d.reason === 'install') api.tabs.create({ url: chrome.runtime.getURL('options.html#welkom') }); });
+api.runtime.onStartup.addListener(setup);
+checkSelf();
+
+const page = {
+  async get() { return { cfg: await getCfg(), info: await data('data/groups.json'), dyn: await (async () => { const { dyn } = await api.storage.local.get('dyn'); return dyn && { time: dyn.time, lines: dyn.lines }; })(), version: chrome.runtime.getManifest().version, yt: await (async () => { const { r, ...s } = await ytState(); return s; })() }; },
+  async set(m) {
+    await change(c => { for (const [k, v] of Object.entries(m.cfg)) c[k] = k === 'yt' || k === 'groups' ? { ...c[k], ...v } : v; });
+    const k = Object.keys(m.cfg);
+    if (k.some(x => !['theme', 'accent', 'badge', 'lang', 'welcomed'].includes(x))) await applyAll(); else { if (k.includes('badge')) await icons(); if (k.includes('lang')) await menus(); }
+    return getCfg();
+  },
+  ytNow: () => checkYoutube(),
+  async site(m) { await toggleSite(m.host, m.off); return getCfg(); },
+  async tab(m) { return (await tab(m.id)) ?? null; },
+  async pick(m) { await pick(m.id); },
+  async stats() { await flush(); return (await api.storage.local.get('stats')).stats; },
+  async clearStats() { await flush(); await api.storage.local.remove('stats'); },
+  filters: m => saveFilters(m.text),
+  addList: m => addList(m.url),
+  async toggleList(m) { await change(c => { const l = c.lists.find(x => x.url === m.url); if (l) l.on = m.on; }); await applyAll(); },
+  removeList: m => removeList(m.url),
+  update,
+  async restore(m) {
+    const { filters = '', lists = [], ...rest } = m.cfg;
+    await change(c => { for (const k in c) if (k in rest) c[k] = rest[k]; c.lists = []; c.welcomed = true; });
+    await saveFilters(String(filters));
+    const failed = []; for (const l of lists) try { await addList(l.url); if (l.on === false) await change(c => { const x = c.lists.find(x => x.url === l.url); if (x) x.on = false; }); } catch { failed.push(l.url); }
+    await applyAll(); return { failed };
+  },
+  async warned(m) { count(m.ad ? 'p' : 'm'); },
+  async anyway(m) { await allowOnce(m.host); },
+};
+// Messages from a web page's scripts: only these, and only about the page itself.
+const content = {
+  generic, procedural: (m, s) => procedural(s),
+  async insertCSS(m, s) { await insert(s, String(m.css)); },
+  async removeCSS(m, s) { await api.scripting.removeCSS({ target: { tabId: s.tab.id, frameIds: [s.frameId] }, css: String(m.css), origin: 'USER' }).catch(() => {}); },
+  async hide(m) { const c = await getCfg(), line = String(m.line).replace(/[\r\n]/g, ' '); if (!/^[^#\s]+##[^+^]/.test(line)) return; await saveFilters((c.filters.trimEnd() + '\n' + line).trim() + '\n'); },
+  async sponsor(m, s) { const n = Math.min(3600, Math.max(0, Math.round(+m.sec || 0))); count('s', n); const t = await tab(s.tab.id); if (t) t.skipped += n; },
+  async consentOn(m, x) { const c = await getCfg(); return { on: isOn(c) && c.cookies && !inList(hostOf(x.tab.url ?? ''), [...c.off, ...c.soft]) }; },
+  async refused(m, x) { refused(x); },
+  async popup(m, s) { await openPopup(s.tab, m.always === true); },
+  async adskip() { count('y'); },
+  async segments(m) {
+    const c = await getCfg(); if (!isOn(c) || !c.yt.sponsor || !c.yt.cats.length || !/^[0-9a-f]{4}$/.test(m.prefix)) return [];
+    const r = await fetch(`https://sponsor.ajay.app/api/skipSegments/${m.prefix}?categories=${encodeURIComponent(JSON.stringify(c.yt.cats))}&actionTypes=${encodeURIComponent('["skip"]')}`, { credentials: 'omit' }).catch(() => null);
+    return r?.ok ? r.json() : [];
+  },
+  async yt() { const c = await getCfg(), { r, t, calm } = await ytState(); return { on: isOn(c) && c.yt.on, ...c.yt, channels: c.channels, rules: { r, t, calm } }; },
+  async trouble(m) { return m.why === 'ad' || m.why === 'stuck' ? trouble(m.why) : {}; },
+  async fine() { await fine(); },
+};
+api.runtime.onMessage.addListener((m, s, reply) => {
+  if (s.id !== chrome.runtime.id || m?.to === 'compile') return;
+  if (m?.what === 'compile-job') { reply(takeJob()); return; }
+  if (isConsent(m)) { consent(m, s); return; }
+  const mine = s.url?.startsWith(chrome.runtime.getURL('')), fn = mine ? page[m?.what] : s.tab ? content[m?.what] : null;
+  if (!Object.hasOwn(mine ? page : content, m?.what ?? '') || !fn) return;
+  Promise.resolve().then(() => fn(m, s)).then(r => reply(r ?? {}), e => reply({ error: String(e?.message ?? e) }));
+  return true;
+});
