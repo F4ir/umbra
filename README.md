@@ -31,7 +31,12 @@ Most ad blockers keep their best parts for a paid version, or let some ads throu
 **IP grabbers**
 - Someone sends you a link, you click it, and they have your IP address. Umbra stops links like Grabify and IPLogger before your browser connects to them.
 - Also works through short links, and for hidden pictures on other pages.
-- Recognises known addresses, and unknown ones that give themselves away by their name.
+- Not sure? Then Umbra says so. Links to visitor-logging services, tunnels to somebody's own computer, bare IP addresses and links that look like a grabber get a warning first. Open one anyway and Umbra remembers it.
+
+**Location and IP address**
+- A site that asks for your location, or looks up your IP address, gets nothing until you allow it. The question appears at the bottom left of the page. Closing it means no.
+- Sites about places, such as Google Maps, food delivery, public transport and the weather, just work. There the browser itself asks for permission.
+- Pages that try to send something to somebody's Discord or Telegram chat are stopped too. That is how many home-made IP grabbers work.
 
 **YouTube**
 - No ads before, during or next to videos.
@@ -86,7 +91,7 @@ New filter rules arrive by themselves. For a new version of Umbra, unpack the ne
 
 ## What it cannot do
 
-- An IP grabber on somebody's own, unknown domain looks like any other website. Umbra cannot recognise those. If you do not trust a link, do not open it. A VPN hides your address everywhere.
+- Every website you open sees your IP address, that is how the internet works. An IP grabber on an unknown, normal-looking domain cannot be recognised before you open it. If you do not trust a link, do not open it. A VPN hides your address everywhere.
 - Umbra turns off connecting to sites in advance, because that alone already shows your IP address. Pages may open a fraction later. It goes back to normal when you turn IP grabbers off in the settings.
 
 ## Privacy
@@ -117,6 +122,8 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | Test | Question |
 |---|---|
 | `test/grab.mjs` | Does anything reach an IP grabber? |
+| `test/where.mjs` | Does Umbra ask before a site learns where you are? |
+| `test/asks.mjs` | How often does it ask on real sites? |
 | `test/strict.mjs` | Do the right windows close, and do the others open? |
 | `test/redirect.mjs` | Are redirects to ads stopped? |
 | `test/bait.mjs` | Can a site tell there is an ad blocker? |

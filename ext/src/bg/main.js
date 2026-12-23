@@ -5,6 +5,7 @@ import { applyPrivacy, applyScripts } from './scripts.js';
 import { forgetHide, generic, insert, loadCosmetic, procedural, runScripts } from './hide.js';
 import { count, flush, icons, tab, watch } from './tabs.js';
 import { openPopup, watchPopups } from './popups.js';
+import { answer, askPlace } from './where.js';
 import { consent, isConsent, refused } from './consent.js';
 import { checkYoutube, fine, trouble, ytState } from './youtube.js';
 import { cleanLink } from '../../lib/clean.js';
@@ -28,7 +29,7 @@ async function menus() {
 // Copies in the page itself, that needs no extra permission.
 const copyLink = (tab, url) => api.scripting.executeScript({ target: { tabId: tab }, args: [cleanLink(url), (navigator.language || '').startsWith('nl') ? 'Schone link gekopieerd' : 'Clean link copied'], func: async (url, text) => {
   let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch { const a = document.createElement('textarea'); a.value = url; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
-  if (!ok) return; const d = document.createElement('div'); d.textContent = text; d.style.cssText = 'all:initial;position:fixed;right:20px;bottom:20px;z-index:2147483647;padding:11px 16px;border-radius:12px;background:#17141f;color:#f0edf8;border:1px solid #8b5cf6;font:500 14px system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.4)'; document.documentElement.append(d); setTimeout(() => d.remove(), 1800);
+  if (!ok) return; const d = document.createElement('div'); d.textContent = text; d.style.cssText = 'all:initial;position:fixed;left:20px;bottom:20px;z-index:2147483647;padding:11px 16px;border-radius:12px;background:#17141f;color:#f0edf8;border:1px solid #8b5cf6;font:500 14px system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.4)'; document.documentElement.append(d); setTimeout(() => d.remove(), 1800);
 } }).catch(() => {});
 const pick = async tabId => { await api.scripting.executeScript({ target: { tabId }, files: ['content/picker.js'] }).catch(() => {}); };
 async function toggleSite(host, off) {
@@ -75,7 +76,7 @@ const page = {
     await applyAll(); return { failed };
   },
   async warned(m) { count(m.ad ? 'p' : 'm'); },
-  async anyway(m) { await allowOnce(m.host); },
+  async anyway(m) { if (m.keep) { await change(c => { if (!inList(m.host, c.grabOk)) c.grabOk = [...c.grabOk, m.host]; }); await applyRules(); } else await allowOnce(m.host); },
 };
 // Messages from a web page's scripts: only these, and only about the page itself.
 const content = {
@@ -87,6 +88,8 @@ const content = {
   async consentOn(m, x) { const c = await getCfg(); return { on: isOn(c) && c.cookies && !inList(hostOf(x.tab.url ?? ''), [...c.off, ...c.soft]) }; },
   async refused(m, x) { refused(x); },
   async popup(m, s) { await openPopup(s.tab, m.always === true); },
+  place: (m, s) => askPlace(s),
+  async where(m, s) { await answer(m, s); },
   async adskip() { count('y'); },
   async segments(m) {
     const c = await getCfg(); if (!isOn(c) || !c.yt.sponsor || !c.yt.cats.length || !/^[0-9a-f]{4}$/.test(m.prefix)) return [];

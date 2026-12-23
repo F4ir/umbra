@@ -1,9 +1,10 @@
 // Network rules: which lists are on, sites where Umbra is off, unsafe sites, own rules.
 import { api, isOn } from '../../lib/shared.js';
-import { GRAB_NAME } from '../../lib/grab.js';
+import { GRAB_NAME, HOME, maybe, SPY } from '../../lib/grab.js';
+import { HOOK, LOOKUP, PLACES } from '../../lib/where.js';
 import { data, getCfg, groupOn, serial } from './state.js';
 const dnr = api.declarativeNetRequest;
-const TOP = 2000000;
+const TOP = 2000000, REST = ['sub_frame', 'stylesheet', 'script', 'image', 'font', 'object', 'xmlhttprequest', 'ping', 'media', 'websocket', 'other'];
 
 export const applyRules = serial(async () => {
   const c = await getCfg(), { groups } = await data('data/groups.json'), on = isOn(c);
@@ -27,11 +28,20 @@ export const applyRules = serial(async () => {
     // IP grabbers: stopped before anything is sent, so they never see your address. Also as a hidden picture on another site.
     if (c.grab) {
       const hosts = [...new Set([...(await data('data/grab.txt')).split('\n'), ...(dyn?.grab ?? [])])], to = { type: 'redirect', redirect: { regexSubstitution: chrome.runtime.getURL('blocked.html') + '?ip#\\0' } }, name = GRAB_NAME + '.*';
-      const rest = ['sub_frame', 'stylesheet', 'script', 'image', 'font', 'object', 'xmlhttprequest', 'ping', 'media', 'websocket', 'other'];
       add({ priority: 110, action: to, condition: { regexFilter: '^https?://.*', requestDomains: hosts, resourceTypes: ['main_frame'] } });
       add({ priority: 110, action: to, condition: { regexFilter: name, resourceTypes: ['main_frame'] } });
-      add({ priority: 110, action: { type: 'block' }, condition: { requestDomains: hosts, domainType: 'thirdParty', resourceTypes: rest } });
-      add({ priority: 110, action: { type: 'block' }, condition: { regexFilter: name, domainType: 'thirdParty', resourceTypes: rest } });
+      add({ priority: 110, action: { type: 'block' }, condition: { requestDomains: [...hosts, ...SPY], domainType: 'thirdParty', resourceTypes: REST } });
+      add({ priority: 110, action: { type: 'block' }, condition: { regexFilter: name, domainType: 'thirdParty', resourceTypes: REST } });
+      for (const r of maybe(chrome.runtime.getURL('blocked.html'))) add({ priority: 80, ...r, condition: { ...r.condition, ...(c.grabOk.length ? { excludedRequestDomains: c.grabOk } : {}) } });
+      add({ priority: 81, action: { type: 'allow' }, condition: { regexFilter: HOME, resourceTypes: ['main_frame'] } });
+    }
+    // Looking up your IP address: not without asking, see where.js.
+    if (c.loc) {
+      const not = [...PLACES, ...c.soft, ...c.locYes];
+      add({ priority: 111, action: { type: 'block' }, condition: { requestDomains: LOOKUP, domainType: 'thirdParty', excludedInitiatorDomains: not, resourceTypes: REST } });
+      add({ priority: 111, action: { type: 'block' }, condition: { regexFilter: HOOK, domainType: 'thirdParty', excludedInitiatorDomains: [...not, 'discord.com', 'telegram.org'], resourceTypes: REST } });
+      // Yes means yes, also when one of the filter lists would stop it.
+      if (c.locYes.length) for (const what of [{ requestDomains: LOOKUP }, { regexFilter: HOOK }]) add({ priority: 112, action: { type: 'allow' }, condition: { ...what, initiatorDomains: c.locYes, resourceTypes: REST } });
     }
     const { regex, popup } = await data('data/net.json');
     // The tab itself is sent to an advertising network, directly or through a detour. Not the "privacy" group: shops use those links.

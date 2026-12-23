@@ -132,7 +132,7 @@ async function make(target) {
     esbuild.build({ ...common, entryPoints: [src('bg/main.js')], outfile: path.join(out, 'bg.js'), format: 'esm' }),
     esbuild.build({ ...common, entryPoints: [src('compile.js')], outfile: path.join(out, 'compile.js'), format: 'esm' }),
     esbuild.build({ ...common, entryPoints: { popup: src('ui/popup.js'), options: src('ui/options.js'), blocked: src('ui/blocked.js') }, outdir: out, format: 'iife' }),
-    esbuild.build({ ...common, entryPoints: { cosmetic: src('content/cosmetic.js'), picker: src('content/picker.js'), youtube: src('content/youtube.js'), dpg: src('content/dpg.js'), links: src('content/links.js'), privacy: src('content/privacy.js'), notify: src('content/notify.js'), unlock: src('content/unlock.js'), autoplay: src('content/autoplay.js'), clicks: src('content/clicks.js') }, outdir: path.join(out, 'content'), format: 'iife' }),
+    esbuild.build({ ...common, entryPoints: { cosmetic: src('content/cosmetic.js'), picker: src('content/picker.js'), youtube: src('content/youtube.js'), dpg: src('content/dpg.js'), links: src('content/links.js'), privacy: src('content/privacy.js'), notify: src('content/notify.js'), unlock: src('content/unlock.js'), autoplay: src('content/autoplay.js'), clicks: src('content/clicks.js'), geo: src('content/geo.js'), geoask: src('content/geoask.js') }, outdir: path.join(out, 'content'), format: 'iife' }),
   ]);
   w('content/procedural.js', fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-api.js'), 'utf8') + '\n' + fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-procedural-api.js'), 'utf8'));
   fs.copyFileSync(path.join(V, 'autoconsent/dist/addon-mv3/content.bundle.js'), path.join(out, 'content/consent.js'));

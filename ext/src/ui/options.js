@@ -48,7 +48,7 @@ function pageHome() {
 }
 const pageBlock = () => [
   h('h1', t.nav_block),
-  h('.card.opts', h('h2', t.g_main), group('ads', t.ads, t.adsH), group('privacy', t.privacy, t.privacyH), flip('cookies', t.cookies, t.cookiesH), flip('popups', t.popupwin, t.popupwinH), flip('windows', t.strict, t.strictH), group('malware', t.malware, t.malwareH), flip('grab', t.grab, t.grabH)),
+  h('.card.opts', h('h2', t.g_main), group('ads', t.ads, t.adsH), group('privacy', t.privacy, t.privacyH), flip('cookies', t.cookies, t.cookiesH), flip('popups', t.popupwin, t.popupwinH), flip('windows', t.strict, t.strictH), group('malware', t.malware, t.malwareH), flip('grab', t.grab, t.grabH), flip('loc', t.loc, t.locH)),
   h('.card.opts', h('h2', t.g_annoy), group('popups', t.popups, t.popupsH), opt(t.notify, t.notifyH, toggle(cfg.notify, t.notify, v => set({ notify: v, groups: { notify: v } }))), flip('autoplay', t.autoplay, t.autoplayH), group('social', t.social, t.socialH), group('chat', t.chat, t.chatH), group('ai', t.ai, t.aiH)),
   h('.card.opts', h('h2', t.g_priv), group('params', t.params, t.paramsH), flip('links', t.links, t.linksH), flip('gpc', t.gpc, t.gpcH), flip('webrtc', t.webrtc, t.webrtcH), flip('thirdParty', t.third, t.thirdH)),
   h('.card', h('h2', t.g_lang), h('p', t.g_langH), h('.chips', info.groups.filter(g => g.lang).map(g => h('button.chip', { type: 'button', 'aria-pressed': String(groupOn(g.id)), onclick: async () => { await set({ groups: { [g.id]: !groupOn(g.id) } }); draw(); } }, t['l_' + g.id])))),
@@ -80,7 +80,7 @@ function pageSites() {
   return [h('h1', t.nav_sites), h('.card', h('h2', t.sitesT), h('p', t.sitesH),
     cfg.off.length ? h('.items', cfg.off.toSorted().map(x => h('.item', h('span', x), h('button.btn.bare', { type: 'button', onclick: async () => { cfg = await send({ what: 'site', host: x, off: false }); draw(); } }, t.remove)))) : h('p.empty', t.sitesNone),
     h('form.form', { onsubmit: add }, input, h('button.btn', { type: 'submit' }, t.add)), msg('site')),
-    ...[['pops', t.popsT, t.popsTH], ['soft', t.softT, t.softTH], ['dark', t.darkPage, t.darkT], ['unlock', t.unlock, t.unlockT]].filter(([k]) => cfg[k].length).map(([k, n, x]) => h('.card', h('h2', n), h('p', x), h('.items', cfg[k].toSorted().map(d => h('.item', h('span', d), h('button.btn.bare', { type: 'button', onclick: async () => { await set({ [k]: cfg[k].filter(y => y !== d) }); draw(); } }, t.remove))))))];
+    ...[['pops', t.popsT, t.popsTH], ['locYes', t.locYes, t.locYesH], ['locNo', t.locNo, t.locNoH], ['grabOk', t.grabOk, t.grabOkH], ['soft', t.softT, t.softTH], ['dark', t.darkPage, t.darkT], ['unlock', t.unlock, t.unlockT]].filter(([k]) => cfg[k].length).map(([k, n, x]) => h('.card', h('h2', n), h('p', x), h('.items', cfg[k].toSorted().map(d => h('.item', h('span', d), h('button.btn.bare', { type: 'button', onclick: async () => { await set({ [k]: cfg[k].filter(y => y !== d) }); draw(); } }, t.remove))))))];
 }
 async function saveText(text, key = 'text') {
   say(key, t.saving);

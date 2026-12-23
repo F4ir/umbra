@@ -2,6 +2,7 @@
 import { api, chain, hostOf, inList, isOn, noWww, site } from '../../lib/shared.js';
 import { change, data, getCfg, groupOn } from './state.js';
 import { count, tab } from './tabs.js';
+import { toast } from './toast.js';
 const born = new Map();
 let sets;
 async function isAd(url) {
@@ -33,19 +34,8 @@ async function strict(tabId, url, from, c) {
 async function tell(opener, from, url, c) {
   const nl = (c.lang || (navigator.language.startsWith('nl') ? 'nl' : 'en')) === 'nl', key = 'pop' + opener;
   await api.storage.session.set({ [key]: { url, host: noWww(from.host) } });
-  await api.scripting.executeScript({ target: { tabId: opener }, func: toast, args: [hostOf(url), nl ? [from.ad ? 'Mogelijke reclame tegengehouden' : 'Venster tegengehouden', 'Openen', 'Hier altijd toestaan', 'Sluiten'] : [from.ad ? 'Possible ad stopped' : 'Window stopped', 'Open', 'Always allow here', 'Close']] }).catch(() => {});
-}
-// Runs in the page, in a closed box the page cannot reach.
-function toast(host, t) {
-  globalThis.umbraToast?.remove(); clearTimeout(globalThis.umbraToastT);
-  const box = globalThis.umbraToast = document.createElement('div'), root = box.attachShadow({ mode: 'closed' }), el = (n, text, css) => { const e = document.createElement(n); e.textContent = text; e.style.cssText = css; return e; };
-  box.style.cssText = 'all:initial!important;position:fixed!important;right:20px!important;bottom:20px!important;z-index:2147483647!important;display:block!important';
-  const card = el('div', '', 'max-width:340px;padding:14px 16px;border-radius:14px;background:#17141f;color:#f0edf8;border:1px solid #8b5cf6;font:500 14px/1.45 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.45)');
-  const row = el('div', '', 'display:flex;flex-wrap:wrap;gap:8px;margin-top:11px'), B = 'all:unset;box-sizing:border-box;cursor:pointer;padding:7px 12px;border-radius:9px;font:600 13px system-ui,sans-serif;', gone = () => box.remove();
-  const btn = (text, css, fn) => { const b = el('button', text, B + css); b.onclick = e => { if (!e.isTrusted) return; gone(); fn?.(); }; b.onfocus = () => { b.style.outline = b.matches(':focus-visible') ? '2px solid #c4b5fd' : ''; }; b.onblur = () => { b.style.outline = ''; }; return b; };
-  row.append(btn(t[1], 'background:#6d3bff;color:#fff', () => chrome.runtime.sendMessage({ what: 'popup' })), btn(t[2], 'background:#2a2536;color:#f0edf8', () => chrome.runtime.sendMessage({ what: 'popup', always: true })), btn(t[3], 'color:#b8b0cc'));
-  card.setAttribute('role', 'status'); card.append(el('div', t[0], ''), el('div', host, 'color:#b8b0cc;font-size:13px;overflow-wrap:anywhere'), row); root.append(card); document.documentElement.append(box);
-  const later = () => { globalThis.umbraToastT = setTimeout(gone, 9000); }; card.onmouseenter = () => clearTimeout(globalThis.umbraToastT); card.onmouseleave = later; later();
+  const [title, ...b] = nl ? [from.ad ? 'Mogelijke reclame tegengehouden' : 'Venster tegengehouden', 'Openen', 'Hier altijd toestaan', 'Sluiten'] : [from.ad ? 'Possible ad stopped' : 'Window stopped', 'Open', 'Always allow here', 'Close'];
+  await toast(opener, { title, host: hostOf(url), buttons: [[b[0], 'go', { what: 'popup' }], [b[1], 'no', { what: 'popup', always: true }], [b[2], 'bare', null]], ms: 9000 });
 }
 export async function openPopup(tab, always) {
   const key = 'pop' + tab.id, p = (await api.storage.session.get(key))[key]; if (!p) return; await api.storage.session.remove(key);

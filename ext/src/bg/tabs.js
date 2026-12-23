@@ -2,6 +2,7 @@
 import { api, day, hostOf, inList, isOn, site } from '../../lib/shared.js';
 import { company } from '../../lib/companies.js';
 import { getCfg } from './state.js';
+import { stopped } from './where.js';
 
 const tabs = new Map(); let ready;
 const own = chrome.runtime.getURL('');
@@ -75,7 +76,7 @@ export function watch() {
   }, all);
   api.webRequest.onCompleted.addListener(d => { if (d.type !== 'main_frame') later(d, false); }, all);
   const isBlock = e => e === 'net::ERR_BLOCKED_BY_CLIENT' || e === 'NS_ERROR_ABORT' && FIREFOX;
-  api.webRequest.onErrorOccurred.addListener(d => { if (d.type !== 'main_frame' && isBlock(d.error)) later(d, true); }, all);
+  api.webRequest.onErrorOccurred.addListener(d => { if (d.type !== 'main_frame' && isBlock(d.error)) { later(d, true); stopped(d); } }, all);
   api.webRequest.onBeforeRedirect.addListener(d => { if (d.type !== 'main_frame' && (d.redirectUrl.startsWith(own) || /^(chrome|moz)-extension:/.test(d.redirectUrl))) later(d, true); }, all);
   api.tabs.onRemoved.addListener(id => { tabs.delete(id); save(); });
   // Pages from the back/forward cache or without a request keep the right name.
