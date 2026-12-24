@@ -1,11 +1,11 @@
 // Hides what is left of ads, banners and pop-ups on a page.
-import { tell } from './tell.js';
+import { read, tell } from './tell.js';
 import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '../../lib/shared.js';
 (async () => {
   const host = location.hostname || hostOf(self.origin); if (!host || !document) return;
   let top = host; try { const a = location.ancestorOrigins; if (a?.length) top = hostOf(a[a.length - 1]) || host; else if (self !== self.top) top = hostOf(document.referrer) || host; } catch { }
   const names = [...chain(host), ...entities(host), '*'], nums = [...new Set(names.map(bucketOf))];
-  const got = await chrome.storage.local.get(['cfg', 'rx', 'urx', ...nums.map(n => 'h' + n), ...nums.map(n => 'u' + n)]);
+  const got = await read(['cfg', 'rx', 'urx', ...nums.map(n => 'h' + n), ...nums.map(n => 'u' + n)]); if (!got) return;
   const c = withDefaults(got.cfg);
   if (!isOn(c) || inList(top, [...c.off, ...c.soft]) || inList(host, [...c.off, ...c.soft])) return;
   if (/(^|\.)youtube(-nocookie)?\.com$/.test(host) && (!c.yt.on || (c.channels.length && /[?&]umbra=off/.test(location.search)))) return;

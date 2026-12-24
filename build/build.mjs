@@ -138,7 +138,9 @@ async function make(target) {
   // After an update a page that was still open keeps its old scripts. Those may not fill the error list.
   const quiet = (s, n) => { const x = s.split('chrome.runtime.sendMessage('); if (x.length !== n + 1) throw new Error('other messages than expected: ' + (x.length - 1)); return x.join('(async m => { try { return await chrome.runtime.sendMessage(m); } catch { } })('); };
   w('content/procedural.js', quiet(fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-api.js'), 'utf8') + '\n' + fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-procedural-api.js'), 'utf8'), 3));
-  w('content/consent.js', quiet(fs.readFileSync(path.join(V, 'autoconsent/dist/addon-mv3/content.bundle.js'), 'utf8'), 1));
+  // Nobody in Umbra listens to its line to the background, and right after an update it gives an error.
+  const noLine = s => { const x = s.split('chrome.runtime.connect({ name: `instance-${consent.id}` });'); if (x.length !== 2) throw new Error('autoconsent connects in another way now'); return x.join(''); };
+  w('content/consent.js', noLine(quiet(fs.readFileSync(path.join(V, 'autoconsent/dist/addon-mv3/content.bundle.js'), 'utf8'), 1)));
   fs.copyFileSync(path.join(V, 'autoconsent/rules/compact-rules.json'), path.join(out, 'data/consent.json'));
 
   // Manifest

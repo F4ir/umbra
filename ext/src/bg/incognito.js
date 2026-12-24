@@ -53,7 +53,7 @@ async function wipeCookies(m) {
 async function wipe(m) {
   await wipeCookies(m);
   const origins = Object.keys(m.sites).filter(x => m.sites[x]), what = { localStorage: true, indexedDB: true, serviceWorkers: true };
-  if (origins.length) await api.browsingData.remove(FIREFOX ? { hostnames: origins.map(hostOf) } : { origins }, FIREFOX ? what : { ...what, cacheStorage: true, fileSystems: true }).catch(() => {});
+  if (origins.length) await api.browsingData.remove(FIREFOX ? { hostnames: [...new Set(origins.flatMap(x => [hostOf(x), new URL(x).host]))] } : { origins }, FIREFOX ? what : { ...what, cacheStorage: true, fileSystems: true }).catch(() => {});
   await api.browsingData.remove({ since: m.since }, { history: true, downloads: true, formData: true, ...(FIREFOX ? {} : { cache: true }) }).catch(() => {});
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));

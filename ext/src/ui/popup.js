@@ -93,7 +93,7 @@ const page = async p => { await chrome.tabs.create({ url: chrome.runtime.getURL(
 (async () => {
   // ?tab= is used by the tests, a normal popup looks at the tab in front.
   const id = +new URLSearchParams(location.search).get('tab');
-  tab = id ? await chrome.tabs.get(id) : (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+  tab = id ? await chrome.tabs.get(id) : (await chrome.tabs.query({ active: true, currentWindow: true })).filter(x => !x.url?.startsWith(chrome.runtime.getURL('popup.html')))[0] ?? { id: -1, url: '' };
   ({ cfg, news, inc } = await send({ what: 'get' })); look(cfg);
   await load();
   if (/(^|\.)youtube\.com$/.test(hostOf(tab?.url ?? ''))) channel = await chrome.tabs.sendMessage(tab.id, { what: 'channel' }, { frameId: 0 }).catch(() => null);
