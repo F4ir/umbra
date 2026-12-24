@@ -178,6 +178,7 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | `test/strict.mjs` | Do the right windows close, and do the others open? |
 | `test/redirect.mjs` | Are redirects to ads stopped? |
 | `test/bait.mjs` | Can a site tell there is an ad blocker? |
+| `test/fill.mjs` | Do real ads still go when an empty bait box is left alone? |
 | `test/sound.mjs` | Are the volume and speed really what the menu says? |
 | `test/walls.mjs` | Do real sites ask to turn the blocker off? |
 

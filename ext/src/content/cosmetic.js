@@ -47,14 +47,22 @@ import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '.
     const s = el.style, far = v => parseFloat(v) <= -90, tiny = v => /^[0-2](\.\d+)?px$/.test(v);
     return /absolute|fixed/.test(s.position) && (far(s.left) || far(s.top) || far(s.right) || far(s.bottom) || (tiny(s.width) && tiny(s.height)));
   };
+  // The same with an empty line of one or two pixels. Whether it is one shows only when the page has its looks, so those wait. As soon as something is put in, it counts like the rest.
+  const wait = new Set(), left = new WeakSet(), empty = el => !el.childElementCount && !el.textContent.trim();
+  const settle = () => { for (const el of wait) { const h = el.isConnected ? el.offsetHeight : 9; if (!h && document.readyState === 'loading') continue; wait.delete(el); if (h !== 1 && h !== 2) note(el); } };
   const look = el => {
     if (bait(el)) return;
+    if (/^(div|span|p)$/.test(el.localName) && !left.has(el) && /ad|banner|sponsor|pub/i.test(el.className + el.id) && empty(el)) { left.add(el); wait.add(el); plan(); return; }
+    if (left.has(el) && empty(el)) return;
+    note(el);
+  };
+  const note = el => {
     if (el.id) { const k = '#' + el.id; if (!seen.has(k)) { seen.add(k); fresh.push(k); } }
     for (const n of el.classList) { const k = '.' + n; if (!seen.has(k)) { seen.add(k); fresh.push(k); } }
   };
   const scan = root => { if (root.nodeType !== 1) return; look(root); if (root.firstElementChild) for (const el of root.querySelectorAll('[id],[class]')) look(el); };
   const send = async () => {
-    timer = undefined; if (stop || busy) return; if (!fresh.length && !first) return;
+    timer = undefined; if (stop || busy) return; settle(); if (!fresh.length && !first) return;
     busy = true; const keys = fresh; fresh = [];
     const r = await chrome.runtime.sendMessage({ what: 'generic', host, first, keys, except: [...except] }).catch(() => null);
     first = false; busy = false;
@@ -66,10 +74,11 @@ import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '.
   let closed = 0; const free = () => { for (const d of document.querySelectorAll('dialog[open]')) if (closed < 20 && d.matches(':modal') && getComputedStyle(d).display === 'none') { closed++; d.close(); } };
   addEventListener('pointerdown', free, true);
   const mo = new MutationObserver(ms => {
-    for (const m of ms) if (m.attributeName === 'open') { if (m.target.localName === 'dialog') setTimeout(free, 400); } else if (m.type === 'attributes') look(m.target); else for (const n of m.addedNodes) scan(n);
+    for (const m of ms) if (m.attributeName === 'open') { if (m.target.localName === 'dialog') setTimeout(free, 400); } else if (m.type === 'attributes') { left.delete(m.target); look(m.target); } else { for (const n of m.addedNodes) scan(n); if (left.has(m.target)) look(m.target); }
     if (fresh.length) plan();
   });
   mo.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id', 'open'] });
   if (document.documentElement) scan(document.documentElement);
+  document.addEventListener('DOMContentLoaded', () => plan());
   send();
 })();

@@ -40,7 +40,7 @@ async function getList(url) {
 const DPG = 'ad.nl,volkskrant.nl,trouw.nl,parool.nl,nu.nl,tweakers.net,bd.nl,bndestem.nl,destentor.nl,ed.nl,gelderlander.nl,pzc.nl,tubantia.nl,indebuurt.nl,autotrack.nl,autoweek.nl,libelle.nl,flair.nl,margriet.nl,donaldduck.nl,vtwonen.nl,independer.nl,sportnieuws.nl,buienradar.nl,rtl.nl,rtlnieuws.nl,videoland.com,qmusic.nl,qmusic.be,joe.nl,joe.be,hln.be,demorgen.be,humo.be,7sur7.be,vtm.be,vtmgo.be';
 // Rules of our own.
 // Ad and measuring addresses the lists leave out, mostly of phones and apps. Only when another site asks for them.
-const THIRD = 'analyticsengine.s3.amazonaws.com analytics.s3.amazonaws.com an.facebook.com ads-api.tiktok.com ads-sg.tiktok.com business-api.tiktok.com log.byteoversea.com udcm.yahoo.com analytics.query.yahoo.com log.fc.yahoo.com gemini.yahoo.com adtech.yahooinc.com unityads.unity3d.com appmetrica.yandex.ru adfstat.yandex.ru metrika.yandex.ru iot-eu-logser.realme.com iot-logser.realme.com bdapi-ads.realmemobile.com bdapi-in-ads.realmemobile.com adsfs.oppomobile.com ads.oppomobile.com iadsdk.apple.com api-adservices.apple.com books-analytics-events.apple.com weather-analytics-events.apple.com notes-analytics-events.apple.com mistat.xiaomi.com mistat.india.xiaomi.com mistat.rus.xiaomi.com tracking.rus.miui.com'.split(' ').map(h => `||${h}^$third-party\n`).join('');
+const THIRD = 'advertising-api-eu.amazon.com mads-eu.amazon.com device-metrics-us.amazon.com device-metrics-us-2.amazon.com pixel.quora.com q.quora.com qevents.quora.com ads-api.x.com analytics.x.com d.reddit.com snap.licdn.com tr.facebook.com c.bing.com browser.events.data.microsoft.com browser.events.data.msn.com mon.tiktokv.com xp.apple.com prd.jwpltx.com api.fyber.com ngfts.lge.com ads.roku.com analyticsengine.s3.amazonaws.com analytics.s3.amazonaws.com an.facebook.com ads-api.tiktok.com ads-sg.tiktok.com business-api.tiktok.com log.byteoversea.com udcm.yahoo.com analytics.query.yahoo.com log.fc.yahoo.com gemini.yahoo.com adtech.yahooinc.com unityads.unity3d.com appmetrica.yandex.ru adfstat.yandex.ru metrika.yandex.ru iot-eu-logser.realme.com iot-logser.realme.com bdapi-ads.realmemobile.com bdapi-in-ads.realmemobile.com adsfs.oppomobile.com ads.oppomobile.com iadsdk.apple.com api-adservices.apple.com books-analytics-events.apple.com weather-analytics-events.apple.com notes-analytics-events.apple.com mistat.xiaomi.com mistat.india.xiaomi.com mistat.rus.xiaomi.com tracking.rus.miui.com'.split(' ').map(h => `||${h}^$third-party\n`).join('');
 // Scripts whose absence sites notice: these get an empty stand-in, so nobody asks to turn the blocker off.
 const STANDIN = `||imasdk.googleapis.com/js/sdkloader/ima3.js$script,redirect=google-ima.js
 ||cdn.taboola.com^$script,redirect=noop.js
@@ -48,6 +48,7 @@ const STANDIN = `||imasdk.googleapis.com/js/sdkloader/ima3.js$script,redirect=go
 ||static.criteo.net^$script,redirect=noop.js
 ||adservice.google.com^$xhr,redirect=noop.txt
 ||connect.facebook.net^$xhr,redirect=noop.txt
+@@||canyoublockit.com^$popup
 `;
 const OWN = { ads: STANDIN, privacy: THIRD, cookies: `${DPG}##+js(aeld, click, /isTrusted.*stopImmediatePropagation/)\n` };
 import { GRAB, GRAB_NAME, HOME, readGrab, SPY, TUNNEL } from '../ext/lib/grab.js';
