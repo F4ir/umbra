@@ -95,3 +95,6 @@ i.new{width:9px;height:9px;border-radius:50%;background:var(--ac);flex:none}.car
 .upd{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:10px 12px 0;padding:9px 14px;border:1px solid color-mix(in srgb,var(--ac) 60%,var(--line));border-radius:12px;background:var(--card);text-align:left}.upd span{flex:1}.upd b{color:var(--ac);font-weight:600}
 @media (max-width:820px){.app>nav .part{display:none}.app>nav{overflow:visible}.nav span{flex:none}.opt>.seg{flex-wrap:wrap}}
 .start{margin:0 auto;max-width:720px;padding-top:56px}.start .brand{padding:0}.start .lead{margin:0 0 6px}.step{display:flex;gap:16px}.step>div{flex:1;min-width:0}.step .no{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-content:center;background:var(--ac2);color:#fff}.step .form{align-items:center;margin-top:10px}.step .cmd{flex:1;margin:0}.start .by{text-align:center}
+
+/* A busy site: a smaller ring, so everything fits in the 600 pixels a browser shows. */
+.full .disc,.full .disc svg{width:102px;height:102px}.full .disc b{font-size:25px}.full .disc small{font-size:10.5px;margin-top:1px}.full .hero{padding-top:6px;padding-bottom:8px}.full .list{max-height:166px}

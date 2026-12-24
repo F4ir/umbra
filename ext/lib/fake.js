@@ -71,7 +71,7 @@ const LURE = new Set('login log-in signin sign-in logon inloggen aanmelden verif
 // Everybody can put a page on these, so there the name in front counts.
 const HOSTING = 'vercel.app netlify.app github.io gitlab.io pages.dev workers.dev web.app firebaseapp.com weebly.com wixsite.com blogspot.com herokuapp.com glitch.me replit.app repl.co onrender.com godaddysites.com webflow.io framer.app framer.website surge.sh square.site wordpress.com mystrikingly.com webador.nl jouwweb.nl'.split(' ');
 // Real words and sites that happen to be one letter away from a name above.
-const REAL = new Set('lithub paypay finance finances financed discard discords discardo netfilm netflex nintenduo fortnine titter witter twister twitters youtuber youtubers revolt revolution telegraf telegrams snapchats drop-box dropboxes allexpress playstations 1minecraft 9minecraft'.split(' '));
+const REAL = new Set('lithub paypay finance finances financed discard discords discardo netfilm netflex nintenduo fortnine titter witter twister twitters youtuber youtubers revolt revolution telegraf telegrams snapchats drop-box dropboxes redditgifts allexpress playstations 1minecraft 9minecraft'.split(' '));
 
 // Company networks and libraries put themselves behind the real address.
 const PASS = /prox|(^|\.)(mcas\.ms|mcas-gov\.us|goskope\.com)$/;

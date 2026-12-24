@@ -5,7 +5,7 @@ import { darkNow, float, isDark, speed, video, volume } from './video.js';
 import { eclipse, h, icon, look, send, toggle } from './base.js';
 
 const COLOR = { a: 'var(--ca)', t: 'var(--ct)', s: 'var(--cs)', c: 'var(--cc)' }, color = c => COLOR[c] ?? 'var(--co)';
-let cfg, news, tab, data, channel, kinds, open = new Set(), menu = '', vid = null, note = '';
+let cfg, news, inc, busy, tab, data, channel, kinds, open = new Set(), menu = '', vid = null, note = '';
 const host = () => noWww(hostOf(tab?.url ?? ''));
 const reload = () => chrome.tabs.reload(tab.id);
 
@@ -35,6 +35,14 @@ function tools() {
     flipRow('dark', t.darkPage, note || t.darkPageH, async v => { if (v && await isDark(tab.id)) { note = t.darkAlready; draw(); return; } await list('dark', v); if (v) await darkNow(tab.id); else reload(); draw(); }),
     flipRow('unlock', t.unlock, t.unlockH, async v => { await list('unlock', v); reload(); draw(); }));
 }
+// Incognito mode: on at once, off only after you saw what goes away.
+function incog() {
+  if (!inc && inc !== null || tab?.incognito) return '';
+  const off = async () => { busy = true; draw(); try { ({ inc } = await send({ what: 'incognito', on: false })); } finally { busy = false; menu = ''; } draw(); };
+  if (busy) return h('section', h('.row', icon('mask'), h('span', t.incBusy)));
+  if (inc && menu === 'inc') return h('section.help', h('p', t.incAsk(inc.tabs)), h('.two', h('button.btn.go', { type: 'button', onclick: off }, t.incStop), h('button.btn', { type: 'button', onclick: () => { menu = ''; draw(); } }, t.incStay)));
+  return h('section', h('.row.inc', icon('mask'), h('span', t.inc, h('small', inc ? t.incOn(new Date(inc.since).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) : t.incH)), toggle(!!inc, t.inc, async v => { if (v) ({ inc } = await send({ what: 'incognito', on: true })); else menu = 'inc'; draw(); })));
+}
 // The site does not work: first only without the page scripts, then without Umbra.
 function help() {
   const hst = host(), soft = inList(hst, cfg.soft), yt = YT.test(hst);
@@ -63,13 +71,15 @@ function draw() {
   }) : [];
   const old = document.querySelector('.list')?.scrollTop ?? 0;
   // A browser never shows more than 600 pixels, so the big ring makes room for the tools.
-  document.body.classList.toggle('low', on && menu === 'tools');
+  document.body.classList.toggle('low', on && menu === 'tools' || menu === 'inc');
+  document.body.classList.toggle('full', gs.length > 1 && !menu);
   document.body.replaceChildren(...[
     h('header', eclipse(26), h('span', 'Umbra', h('small.by', 'made by F4ir')), h('button.btn.bare', { type: 'button', title: t.dash, 'aria-label': t.dash, onclick: () => page('home') }, icon('chart')), h('button.btn.bare', { type: 'button', title: t.settings, 'aria-label': t.settings, onclick: () => page('block') }, icon('gear'))),
     news ? h('button.upd', { type: 'button', onclick: () => page('app') }, h('span', t.nvYes(news)), h('b', t.nvOpen)) : '',
     hero, facts.length ? h('.facts', facts.map(f => h('span', f))) : '',
     on && channel && !['tools', 'help'].includes(menu) ? h('section', h('.row', h('span', t.channel(channel.name), h('small', t.channelHint)), toggle(cfg.channels.some(c => c.id === channel.id), t.channel(channel.name), async v => { cfg = await send({ what: 'set', cfg: { channels: v ? [...cfg.channels, channel] : cfg.channels.filter(c => c.id !== channel.id) } }); reload(); }))) : '',
     on && menu === 'tools' ? tools() : on && menu === 'help' ? help() : on && menu === 'pause' ? '' : on ? h('section', rows.length ? h('.list', rows) : h('.row.mut', t.clean)) : off ? h('.facts', t.offHint) : '',
+    ['tools', 'help'].includes(menu) ? '' : incog(),
     h('.acts', on ? h('button.btn', { type: 'button', onclick: async () => { await send({ what: 'pick', id: tab.id }); close(); } }, icon('target'), t.hidePart) : '',
       all ? h('button.btn' + (on ? '' : '.wide'), { type: 'button', 'aria-expanded': String(menu === 'pause'), onclick: () => openMenu('pause') }, icon('pause'), t.pause) : '',
       all && menu === 'pause' ? h('.menu', [[t.pause30, () => ({ pauseUntil: Date.now() + 18e5 })], [t.pauseDay, () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(7, 0, 0, 0); return { pauseUntil: +d }; }], [t.pauseEver, () => ({ on: false })]].map(([n, f]) => h('button.btn', { type: 'button', onclick: async () => { cfg = await send({ what: 'set', cfg: f() }); menu = ''; draw(); if (hst) reload(); } }, n))) : '',
@@ -84,7 +94,7 @@ const page = async p => { await chrome.tabs.create({ url: chrome.runtime.getURL(
   // ?tab= is used by the tests, a normal popup looks at the tab in front.
   const id = +new URLSearchParams(location.search).get('tab');
   tab = id ? await chrome.tabs.get(id) : (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
-  ({ cfg, news } = await send({ what: 'get' })); look(cfg);
+  ({ cfg, news, inc } = await send({ what: 'get' })); look(cfg);
   await load();
   if (/(^|\.)youtube\.com$/.test(hostOf(tab?.url ?? ''))) channel = await chrome.tabs.sendMessage(tab.id, { what: 'channel' }, { frameId: 0 }).catch(() => null);
   draw();

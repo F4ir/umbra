@@ -12,5 +12,6 @@ export const watchFake = () => api.webNavigation.onCommitted.addListener(async d
   const to = chrome.runtime.getURL('blocked.html') + '?fake#' + d.url;
   // The warning takes the place of the page.
   const [r] = await api.scripting.executeScript({ target: { tabId: d.tabId }, injectImmediately: true, args: [to, host], func: (to, host) => { if (location.hostname.replace(/\.$/, '') === host) location.replace(to); return 1; } }).catch(() => []);
-  if (!r && hostOf((await api.tabs.get(d.tabId).catch(() => null))?.url ?? '') === host) api.tabs.update(d.tabId, { url: to }).catch(() => {});
+  // A page can hold that back. Then the browser itself does it, and no page can stop that.
+  for (const ms of r ? [400, 800, 1500] : [0]) { await new Promise(y => setTimeout(y, ms)); const x = await api.tabs.get(d.tabId).catch(() => null); if (!x || hostOf(x.url ?? '') !== host || await allowed(host, d.tabId)) return; await api.tabs.update(d.tabId, { url: to }).catch(() => {}); }
 });

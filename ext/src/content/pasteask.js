@@ -8,7 +8,7 @@ import { tell } from './tell.js';
   addEventListener('contextmenu', e => { if (e.isTrusted) menu = Date.now(); }, true); addEventListener('pointerdown', e => { if (e.button !== 2) menu = 0; }, true);
   const inside = el => { for (let i = 0; i < 20; i++) { let r; try { r = el?.openOrClosedShadowRoot ?? el?.shadowRoot ?? globalThis.chrome?.dom?.openOrClosedShadowRoot?.(el); } catch { } const next = r?.activeElement; if (!next) return el; el = next; } return el; };
   const chosen = e => { const el = inside(e.composedPath()[0]), box = [el, inside(document.activeElement)].find(x => /^(textarea|input)$/.test(x?.localName ?? '')); return box ? String(box.value).slice(box.selectionStart ?? 0, box.selectionEnd ?? undefined) : String(getSelection()); };
-  addEventListener('copy', e => {
+  for (const how of ['copy', 'cut']) addEventListener(how, e => {
     const text = chosen(e); if (!danger(text)) return;
     // You copied it yourself. That is your business, unless this page tells you to press Windows + R.
     if ((Date.now() - keys < 1500 || Date.now() - menu < 30000) && !TRAP.test(document.body?.innerText ?? '')) return;

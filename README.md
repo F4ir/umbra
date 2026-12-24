@@ -47,6 +47,12 @@ Most ad blockers keep their best parts for a paid version, or let some ads throu
 - A fake captcha that puts a command on your clipboard and asks you to press Windows + R does not get its way. Umbra stops the copying and asks you first. Sites where programmers copy commands, such as GitHub, just work.
 - Right-click a link and choose "Where does this link go?" to see where it ends up, without opening it.
 
+**Incognito mode in your normal browser**
+- One switch in the Umbra menu. You keep all your extensions, settings and logins, and just browse on.
+- Turn it off and everything from that time is erased: history, recently closed tabs, the list of downloads, what you typed in forms, new cookies and new logins. Tabs you opened in the meantime close. What you had before stays.
+- Closing the browser also ends it. After a crash Umbra cleans up the next time you start.
+- Good to know: a site where you were already logged in still knows that it is you, so what you watch on YouTube ends up in your YouTube history. What an old site changes in its own storage stays, and so does a permission you give in a question of the browser itself, such as for the camera. Downloaded files stay too. Your provider and the sites still see your IP address.
+
 **Location and IP address**
 - A site that asks for your location, or looks up your IP address, gets nothing until you allow it. The question appears at the bottom left of the page. Closing it means no.
 - Sites about places, such as Google Maps, food delivery, public transport and the weather, just work. There the browser itself asks for permission.
@@ -191,6 +197,9 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | `test/whereto.mjs` | Does the link check give the right answer without opening the link? |
 | `test/update.mjs` | Do pages that were open during an update stay quiet? |
 | `test/ytlive.mjs` | Does a YouTube setting count at once on a page that is already open? |
+| `test/incognito.mjs` | Is everything from incognito mode gone, and everything from before still there? |
+| `test/incstart.mjs` | The same after closing the browser, and after a crash |
+| `test/trick.mjs` | Can a fake site or a paste trick get rid of the warning? |
 | `test/bait.mjs` | Can a site tell there is an ad blocker? |
 | `test/fill.mjs` | Do real ads still go when an empty bait box is left alone? |
 | `test/sound.mjs` | Are the volume and speed really what the menu says? |

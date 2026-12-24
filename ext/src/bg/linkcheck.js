@@ -20,10 +20,13 @@ async function kind(url) {
   if (any((await data('data/grab.txt')).split('\n')) || any(dyn?.grab ?? []) || new RegExp(GRAB_NAME, 'i').test(url)) return 'grab';
   if (any([...SPY, ...TUNNEL]) || /^[\d.]+$/.test(host)) return 'spy'; return fake(host) ? 'fake' : '';
 }
+// The last question counts. An answer that comes in late, or after you went to another page, stays away.
+const asked = new Map(); api.tabs.onRemoved.addListener(id => asked.delete(id)); api.webNavigation.onCommitted.addListener(d => { if (d.frameId === 0) asked.delete(d.tabId); });
 export async function whereTo(tab, link) {
+  const mine = {}; asked.set(tab.id, mine);
   const c = await getCfg(), t = isNl(c) ? T.nl : T.en; let url; try { const u = new URL(target(link) ?? link); u.username = u.password = ''; url = u.href; } catch { return; }
   // A PDF or a page of the browser itself has no room for a message. Then it comes at the bottom right of the screen.
-  const say = async (title, at, text, buttons = []) => { const no = { what: 'closed' }; if (!await toast(tab.id, { title, host: at.length > 220 ? at.slice(0, 220) + '…' : at, text, buttons: [...buttons, [t.close, buttons.length ? 'no' : 'go', no]], cross: no, crossLabel: t.close, ms: 45000 }) && title !== t.busy) await api.notifications.create({ type: 'basic', iconUrl: chrome.runtime.getURL('icons/128.png'), title, message: [at.slice(0, 220), text].filter(Boolean).join('\n') }); };
+  const say = async (title, at, text, buttons = []) => { if (asked.get(tab.id) !== mine) return; const no = { what: 'closed' }; if (!await toast(tab.id, { title, host: at.length > 220 ? at.slice(0, 220) + '…' : at, text, buttons: [...buttons, [t.close, buttons.length ? 'no' : 'go', no]], cross: no, crossLabel: t.close, ms: 45000 }) && title !== t.busy) await api.notifications.create({ type: 'basic', iconUrl: chrome.runtime.getURL('icons/128.png'), title, message: [at.slice(0, 220), text].filter(Boolean).join('\n') }); };
   const go = (text, to, look = 'go') => [text, look, { what: 'openLink', yes: true, url: to }];
   if (own(url)) return say(t.home, url, '', [go(t.open, url)]);
   const first = await kind(url), note = (k, u) => k === 'fake' ? t.fake(fake(hostOf(u))) : k ? t[k] : '';

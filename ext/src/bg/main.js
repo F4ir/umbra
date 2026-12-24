@@ -13,6 +13,7 @@ import { fake } from '../../lib/fake.js';
 import { watchFake } from './fake.js';
 import { openLink, whereTo } from './linkcheck.js';
 import { pasteAsk, pasted } from './paste.js';
+import { firstLook, incognito, startIncognito, stopIncognito, watchIncognito } from './incognito.js';
 import { checkSelf } from './self.js';
 import { checkVersion, news, watchVersion } from './version.js';
 import { addList, afterInstall, removeList, saveFilters, takeJob, update } from './updates.js';
@@ -48,6 +49,7 @@ async function toggleSite(host, off) {
 }
 
 watch(); watchPopups(); watchOnce(); watchFake(); watchVersion();
+const afterIncognito = async filters => { if (filters !== null) await saveFilters(filters).catch(() => {}); await applyAll(); }; watchIncognito(afterIncognito);
 api.webNavigation.onCommitted.addListener(runScripts);
 api.alarms.onAlarm.addListener(a => { if (PRIVATE) return; if (a.name === 'resume') applyAll(); if (a.name === 'update') update().catch(() => {}); if (a.name === 'yt') checkYoutube().catch(() => {}); if (a.name === 'self') checkSelf(); if (a.name === 'version') checkVersion().catch(() => {}); });
 api.contextMenus.onClicked.addListener((i, t) => { if (t && i.menuItemId === 'pick') pick(t.id); if (t && i.menuItemId === 'copy') copyLink(t.id, i.linkUrl ?? i.pageUrl ?? t.url); if (t && i.menuItemId === 'where' && i.linkUrl) whereTo(t, i.linkUrl).catch(() => {}); });
@@ -58,13 +60,13 @@ api.runtime.onInstalled.addListener(async d => { if (PRIVATE) return; await setu
   // From before Umbra: what IP grabbers may have left in this browser.
   forget((await data('data/grab.txt')).split('\n').flatMap(x => ['http://' + x, 'https://' + x]));
   if (d.reason === 'install') api.tabs.create({ url: chrome.runtime.getURL('options.html#welkom') }); });
-api.runtime.onStartup.addListener(() => { if (!PRIVATE) { tidy(); setup(); } });
+api.runtime.onStartup.addListener(() => { if (!PRIVATE) { tidy(); setup(); stopIncognito(afterIncognito, true); } });
 if (PRIVATE) { icons(); menus(); } else checkSelf();
 // A setting changed in a private window also counts here, and the other way round. Rules and page scripts are shared already.
 let soon; onCfg(() => { forgetHide(); clearTimeout(soon); soon = setTimeout(() => { icons(); applyPrivacy(); timers(); }, 200); });
 
 const page = {
-  async get() { return { cfg: await getCfg(), info: await data('data/groups.json'), dyn: await (async () => { const { dyn } = await api.storage.local.get('dyn'); return dyn && { time: dyn.time, lines: dyn.lines }; })(), version: chrome.runtime.getManifest().version, news: await news(), yt: await (async () => { const { r, ...s } = await ytState(); return s; })() }; },
+  async get() { return { cfg: await getCfg(), info: await data('data/groups.json'), dyn: await (async () => { const { dyn } = await api.storage.local.get('dyn'); return dyn && { time: dyn.time, lines: dyn.lines }; })(), version: chrome.runtime.getManifest().version, news: await news(), inc: await incognito(), yt: await (async () => { const { r, ...s } = await ytState(); return s; })() }; },
   async set(m) {
     // No longer allowed: then what that site left behind goes too.
     if (Array.isArray(m.cfg.grabOk) && !PRIVATE) { const gone = (await getCfg()).grabOk.filter(x => !m.cfg.grabOk.includes(x)).map(x => x.split('/')[0]); if (gone.length) await forget(gone.flatMap(x => ['http://' + x, 'https://' + x])); }
@@ -75,6 +77,7 @@ const page = {
   },
   ytNow: () => checkYoutube(),
   newest: () => checkVersion(false),
+  async incognito(m) { if (m.on) { await startIncognito(); await applyAll(); } else await stopIncognito(afterIncognito); return { inc: await incognito() }; },
   async site(m) { await toggleSite(m.host, m.off); return getCfg(); },
   async tab(m) { return (await tab(m.id)) ?? null; },
   async pick(m) { await pick(m.id); },
@@ -114,7 +117,7 @@ const content = {
   place: (m, s) => askPlace(s),
   async where(m, s) { await answer(m, s); },
   async adskip() { count('y'); },
-  paste: pasteAsk, pasted, openLink, async closed() {},
+  first: (m, s) => firstLook(m.empty, s), paste: pasteAsk, pasted, openLink, async closed() {},
   async segments(m) {
     const c = await getCfg(); if (!isOn(c) || !c.yt.sponsor || !c.yt.cats.length || !/^[0-9a-f]{4}$/.test(m.prefix)) return [];
     const r = await fetch(`https://sponsor.ajay.app/api/skipSegments/${m.prefix}?categories=${encodeURIComponent(JSON.stringify(c.yt.cats))}&actionTypes=${encodeURIComponent('["skip"]')}`, { credentials: 'omit' }).catch(() => null);

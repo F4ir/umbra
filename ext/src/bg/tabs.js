@@ -1,6 +1,7 @@
 // Watches what a page asks for: which companies are there, what was blocked. Nothing leaves the browser.
-import { api, day, hostOf, inList, isOn, PRIVATE, site } from '../../lib/shared.js';
+import { api, day, hostOf, inList, isNl, isOn, PRIVATE, site } from '../../lib/shared.js';
 import { company } from '../../lib/companies.js';
+import { incognitoOn } from './incognito.js';
 import { getCfg } from './state.js';
 import { stopped } from './where.js';
 
@@ -41,19 +42,20 @@ const badges = new Map(); let badgeT;
 function badge(id) {
   badges.set(id, 1);
   badgeT ??= setTimeout(async () => {
-    badgeT = undefined; const c = await getCfg(), ids = [...badges.keys()]; badges.clear();
-    for (const i of ids) { const t = tabs.get(i); show(i, t, c); }
+    badgeT = undefined; const c = await getCfg(), quiet = await incognitoOn(), ids = [...badges.keys()]; badges.clear();
+    for (const i of ids) { const t = tabs.get(i); show(i, t, c, quiet); }
   }, 250);
 }
-function show(id, t, c) {
+function show(id, t, c, quiet) {
   const off = !isOn(c) || (t && inList(t.host, c.off));
-  const text = off ? (isOn(c) ? '-' : '') : c.badge && t?.blocked ? (t.blocked > 999 ? '1k+' : String(t.blocked)) : '';
+  const text = off ? (isOn(c) ? '-' : '') : c.badge && t?.blocked ? (t.blocked > 999 ? '1k+' : String(t.blocked)) : quiet ? '\u25cf' : '';
   api.action.setBadgeText({ tabId: id, text }).catch(() => {});
 }
 export async function icons() {
   const c = await getCfg(), on = isOn(c), p = on ? 'icons/' : 'icons/off-';
   await api.action.setIcon({ path: { 16: p + '16.png', 32: p + '32.png', 48: p + '48.png' } }).catch(() => {});
-  await api.action.setBadgeBackgroundColor({ color: '#6d3bff' }).catch(() => {});
+  const quiet = await incognitoOn(); await api.action.setTitle({ title: quiet ? isNl(c) ? 'Umbra, incognito-stand staat aan' : 'Umbra, incognito mode is on' : 'Umbra' }).catch(() => {});
+  await api.action.setBadgeBackgroundColor({ color: quiet ? '#a85f06' : '#6d3bff' }).catch(() => {});
   await api.action.setBadgeTextColor?.({ color: '#ffffff' })?.catch(() => {});
   await restore(); for (const id of tabs.keys()) badge(id);
 }
@@ -68,7 +70,7 @@ function note(d, blocked) {
   if (!t.who[key] && Object.keys(t.who).length >= MOST) { if (blocked) { t.blocked++; count('b'); badge(d.tabId); } return; }
   const w = t.who[key] ??= { n: co?.name ?? s, c: co?.cat ?? 'o', d: [], b: 0, a: 0 };
   if (!w.d.includes(host) && w.d.length < 12) w.d.push(host);
-  if (blocked) { w.b++; t.blocked++; count('b', 1, t.priv === false ? w.n : undefined); badge(d.tabId); } else w.a++;
+  if (blocked) { w.b++; t.blocked++; incognitoOn().then(on => count('b', 1, t.priv === false && !on ? w.n : undefined)); badge(d.tabId); } else w.a++;
   save();
 }
 const later = (d, blocked) => { if (d.tabId < 0) return; if (ready && tabs.has(d.tabId)) note(d, blocked); else restore().then(() => note(d, blocked)); };

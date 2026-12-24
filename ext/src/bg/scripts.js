@@ -2,6 +2,7 @@
 import { api, isOn, patternsFor, PRIVATE } from '../../lib/shared.js';
 import { TRUST } from '../../lib/paste.js';
 import { MAPS, PLACES } from '../../lib/where.js';
+import { incognitoOn } from './incognito.js';
 import { data, getCfg, groupOn, serial } from './state.js';
 
 // Frames that cookie notices use. Everything for cookies and pop-ups only runs there and on the page itself, which keeps pages fast.
@@ -11,6 +12,7 @@ const PLAYERS = 'youtube.com youtube-nocookie.com youtubekids.com twitch.tv netf
 const TOP_ONLY = new Set(['cookies', 'popups', 'notify', 'social']);
 export const applyScripts = serial(async () => {
   const c = await getCfg(), { groups, scripts } = await data('data/groups.json'), list = [];
+  if (await incognitoOn()) list.push({ id: 'first', js: ['content/first.js'], matches: ['<all_urls>'], excludeMatches: [], allFrames: false, runAt: 'document_start', persistAcrossSessions: true });
   if (isOn(c)) {
     const YT = ['*://*.youtube.com/*', '*://*.youtube-nocookie.com/*'];
     const not = [...patternsFor([...c.off, ...c.soft]), ...(c.yt.on ? [] : YT), ...(c.channels.length ? ['*://*.youtube.com/*umbra=off*'] : [])];
@@ -56,6 +58,7 @@ export async function applyPrivacy() {
     // A browser connects to a site while you click, before any rule can stop it. That alone shows your address.
     await set(p.network?.networkPredictionEnabled, on && c.grab ? false : undefined);
     await set(p.network?.webRTCIPHandlingPolicy, on && c.webrtc ? 'default_public_interface_only' : undefined);
+    await set(p.services?.passwordSavingEnabled, await incognitoOn() ? false : undefined);
     await set(p.websites?.thirdPartyCookiesAllowed, on && c.thirdParty ? false : undefined);
   } catch { }
 }
