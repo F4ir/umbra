@@ -147,6 +147,9 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | Test | Question |
 |---|---|
 | `test/grab.mjs` | Does anything reach an IP grabber? |
+| `test/attack.mjs` | Can a clumsy user break it, with damaged backups, strange names and wild clicking? |
+| `test/hostile.mjs` | Can a site trick it, for example into a yes you never gave? |
+| `test/memory.mjs` | Does it hold on to memory or to pages you closed? |
 | `test/settings.mjs` | Does every switch in the settings work, and is nothing in there twice? |
 | `test/version.mjs` | Does Umbra say once that there is a new version? |
 | `test/unmask.mjs` | Does an IP grabber see anything before you choose Allow? |

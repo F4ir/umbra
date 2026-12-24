@@ -26,7 +26,7 @@ t('gpc in page', await p.evaluate(() => window.gpc) === true); t('gpc header', h
 t('notification request refused', await p.evaluate(() => window.noted) === 'denied', await p.evaluate(() => window.noted));
 t('ad network never reached', !hits.some(h => /doubleclick|google-analytics|taboola/.test(h)), hits);
 const id = await cur(); let d = await send({ what: 'tab', id });
-t('companies counted', d.blocked >= 3 && d.who['Taboola|a']?.b >= 1, d);
+t('companies counted', d.blocked >= 3 && d.who['=Taboola|a']?.b >= 1, d);
 await b.sw.evaluate(() => 0); t('badge', +(await b.sw.evaluate(id => chrome.action.getBadgeText({ tabId: id }), id)) === d.blocked, d.blocked);
 // off for this site
 await send({ what: 'site', host: 'www.test.example', off: true }); hits.length = 0; await p.reload(); await sleep(1500);

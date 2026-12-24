@@ -30,7 +30,7 @@ export const prune = (text, firefox) => sfp.utils.preparser.prune(text, envOf(fi
 // This one says yes to cookies on DPG sites. Umbra says no there, see content/dpg.js.
 const UNWANTED = /^myprivacy\.dpgmedia.*pg-accept-btn.*$/gm;
 export const joinLists = lists => lists.map(l => ({ ...l, text: l.text.replace(UNWANTED, '') })).map(l => l.url.startsWith('https://ublockorigin.github.io/uAssets/filters/') ? `!#trusted on ${secret}\n${l.text}\n!#trusted off ${secret}` : l.text.replace(/^!#trusted.*/gm, '')).join('\n');
-export function lineHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h >>> 0; }
+function lineHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h >>> 0; }
 const isFilter = l => l !== '' && !/^(!|# |\[)/.test(l);
 export const lineHashes = text => text.split(/\r?\n/).filter(isFilter).map(lineHash);
 // Keeps only the lines that were not in the lists this version was built with.

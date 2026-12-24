@@ -42,7 +42,8 @@ export const applyScripts = serial(async () => {
   const cur = (await api.scripting.getRegisteredContentScripts()).map(s => s.id);
   if (cur.length) await api.scripting.unregisterContentScripts({ ids: cur });
   for (const s of list) { if (!s.js) delete s.js; if (!s.excludeMatches.length) delete s.excludeMatches; }
-  if (list.length) await api.scripting.registerContentScripts(list);
+  // One that is refused must not take the others with it.
+  if (list.length) await api.scripting.registerContentScripts(list).catch(async () => { for (const s of list) await api.scripting.registerContentScripts([s]).catch(() => {}); });
 });
 export async function applyPrivacy() {
   const c = await getCfg(), on = isOn(c), p = api.privacy;

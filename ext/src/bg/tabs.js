@@ -5,18 +5,20 @@ import { getCfg } from './state.js';
 import { stopped } from './where.js';
 
 const tabs = new Map(); let ready;
-const own = chrome.runtime.getURL('');
+const own = chrome.runtime.getURL(''), MOST = 300;
 const restore = () => ready ??= api.storage.session.get('tabs').then(r => { for (const [id, t] of r.tabs ?? []) if (!tabs.has(id)) tabs.set(id, t); }).catch(() => {});
 let saveT;
-const save = () => { saveT ??= setTimeout(() => { saveT = undefined; api.storage.session.set({ tabs: [...tabs] }).catch(() => {}); }, 800); };
+const save = () => { saveT ??= setTimeout(async () => { saveT = undefined; await restore(); api.storage.session.set({ tabs: [...tabs] }).catch(() => {}); }, 800); };
 const blank = url => ({ url, host: hostOf(url), blocked: 0, who: {}, cookie: 0, popups: 0, skipped: 0 });
+// From a private window only the number is kept, never a name.
+const fresh = (id, url) => { const t = blank(url); t.priv = tabs.get(id)?.priv; tabs.set(id, t); if (t.priv === undefined) api.tabs.get(id).then(x => { t.priv = x.incognito === true; }, () => {}); };
 export async function tab(id) { await restore(); return tabs.get(id); }
 
 // Statistics per day, saved in one go every few seconds.
 let add = {}, statT;
 export function count(kind, n = 1, name) {
   add[kind] = (add[kind] ?? 0) + n;
-  if (name) { add.who ??= {}; add.who[name] = (add.who[name] ?? 0) + n; }
+  if (name) { add.who ??= Object.create(null); add.who[name] = (add.who[name] ?? 0) + n; }
   statT ??= setTimeout(flush, 3000);
 }
 let flushing = Promise.resolve();
@@ -27,7 +29,7 @@ export function flush() {
   return flushing = flushing.then(async () => {
     const { stats = { since: day(), total: {}, days: {}, who: {} } } = await api.storage.local.get('stats');
     const d = stats.days[day()] ??= {};
-    for (const [k, v] of Object.entries(a)) if (k === 'who') for (const [n, x] of Object.entries(v)) stats.who[n] = (stats.who[n] ?? 0) + x;
+    for (const [k, v] of Object.entries(a)) if (k === 'who') for (const [n, x] of Object.entries(v)) stats.who[n] = (Object.hasOwn(stats.who, n) ? stats.who[n] : 0) + x;
       else { d[k] = (d[k] ?? 0) + v; stats.total[k] = (stats.total[k] ?? 0) + v; }
     const keys = Object.keys(stats.days).sort(); for (const k of keys.slice(0, -120)) delete stats.days[k];
     const top = Object.entries(stats.who).sort((x, y) => y[1] - x[1]); if (top.length > 400) stats.who = Object.fromEntries(top.slice(0, 300));
@@ -61,10 +63,12 @@ function note(d, blocked) {
   const host = hostOf(d.url); if (!host) return;
   const s = site(host), foreign = s !== site(t.host);
   if (!foreign && !blocked) return;
-  const co = company(host), key = co ? co.name + '|' + co.cat : s;
+  const co = company(host), key = '=' + (co ? co.name + '|' + co.cat : s);
+  // A page can invent as many names as it likes, a real one never gets this far.
+  if (!t.who[key] && Object.keys(t.who).length >= MOST) { if (blocked) { t.blocked++; count('b'); badge(d.tabId); } return; }
   const w = t.who[key] ??= { n: co?.name ?? s, c: co?.cat ?? 'o', d: [], b: 0, a: 0 };
   if (!w.d.includes(host) && w.d.length < 12) w.d.push(host);
-  if (blocked) { w.b++; t.blocked++; count('b', 1, w.n); badge(d.tabId); } else w.a++;
+  if (blocked) { w.b++; t.blocked++; count('b', 1, t.priv === false ? w.n : undefined); badge(d.tabId); } else w.a++;
   save();
 }
 const later = (d, blocked) => { if (d.tabId < 0) return; if (ready && tabs.has(d.tabId)) note(d, blocked); else restore().then(() => note(d, blocked)); };
@@ -72,17 +76,17 @@ export function watch() {
   const all = { urls: ['<all_urls>'] };
   api.webRequest.onBeforeRequest.addListener(d => {
     if (d.type !== 'main_frame' || d.tabId < 0) return;
-    ready ??= restore(); tabs.set(d.tabId, blank(d.url)); badge(d.tabId); save();
+    ready ??= restore(); fresh(d.tabId, d.url); badge(d.tabId); save();
   }, all);
   api.webRequest.onCompleted.addListener(d => { if (d.type !== 'main_frame') later(d, false); }, all);
   const isBlock = e => e === 'net::ERR_BLOCKED_BY_CLIENT' || e === 'NS_ERROR_ABORT' && FIREFOX;
   api.webRequest.onErrorOccurred.addListener(d => { if (d.type !== 'main_frame' && isBlock(d.error)) { later(d, true); stopped(d); } }, all);
   api.webRequest.onBeforeRedirect.addListener(d => { if (d.type !== 'main_frame' && (d.redirectUrl.startsWith(own) || /^(chrome|moz)-extension:/.test(d.redirectUrl))) later(d, true); }, all);
-  api.tabs.onRemoved.addListener(id => { tabs.delete(id); save(); });
+  api.tabs.onRemoved.addListener(async id => { await restore(); tabs.delete(id); save(); });
   // Pages from the back/forward cache or without a request keep the right name.
   api.webNavigation.onCommitted.addListener(async d => {
     if (d.frameId !== 0) return; await restore();
-    const t = tabs.get(d.tabId); if (!t || hostOf(d.url) !== t.host) tabs.set(d.tabId, blank(d.url)); else t.url = d.url;
+    const t = tabs.get(d.tabId); if (!t || hostOf(d.url) !== t.host) fresh(d.tabId, d.url); else t.url = d.url;
     badge(d.tabId); save();
   });
 }

@@ -5,7 +5,7 @@
   const nl = self.umbraNl ?? (navigator.language || '').startsWith('nl');
   const T = nl ? { tip: 'Klik op wat je weg wilt hebben', more: 'Groter', less: 'Kleiner', hide: 'Verberg', stop: 'Annuleren', n: n => n === 1 ? '1 onderdeel' : n + ' onderdelen', again: 'Kies iets anders', done: 'Verborgen op deze site', undo: 'Terug te zetten bij Eigen regels' }
     : { tip: 'Click what you want to hide', more: 'Larger', less: 'Smaller', hide: 'Hide', stop: 'Cancel', n: n => n === 1 ? '1 element' : n + ' elements', again: 'Pick something else', done: 'Hidden on this site', undo: 'Undo it under My rules' };
-  const host = document.createElement('div'); host.style.cssText = 'all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:none!important;display:block!important';
+  const host = document.createElement('div'); host.style.cssText = 'all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;width:auto!important;height:auto!important;background:none!important;pointer-events:none!important;display:block!important';
   const root = host.attachShadow({ mode: 'closed' });
   root.innerHTML = `<style>*{box-sizing:border-box;font:500 14px/1.35 system-ui,"Segoe UI",sans-serif}
 .box{position:fixed;border:2px solid #a07bff;background:rgba(140,92,255,.22);border-radius:6px;pointer-events:none;transition:all .08s}
@@ -16,7 +16,7 @@ button{border:0;border-radius:10px;padding:9px 14px;background:#2a2340;color:#ef
   const $ = s => root.querySelector(s), box = $('.box'), text = $('.bar span');
   $('#less').textContent = T.less; $('#more').textContent = T.more; $('#hide').textContent = T.hide; $('#stop').textContent = T.stop;
   let cur = null, fixed = false, path = [], pos = 0, sel = '';
-  const good = n => n && n.length < 40 && !/\d{4,}|[0-9a-f]{8,}|^(js-|is-|has-)|active|hover|open|selected|visible/i.test(n) && !/^[a-zA-Z]{1,3}[A-Z0-9][\w-]{3,}$/.test(n);
+  const good = n => n && n.length < 40 && !/\s/.test(n) && !/\d{4,}|[0-9a-f]{8,}|^(js-|is-|has-)|active|hover|open|selected|visible/i.test(n) && !/^[a-zA-Z]{1,3}[A-Z0-9][\w-]{3,}$/.test(n);
   const one = el => {
     const tag = el.localName; if (el.id && good(el.id)) return '#' + CSS.escape(el.id);
     const cls = [...el.classList].filter(good).slice(0, 3).map(c => '.' + CSS.escape(c)).join('');
@@ -63,5 +63,6 @@ button{border:0;border-radius:10px;padding:9px 14px;background:#2a2340;color:#ef
     cur = null; box.hidden = true; for (const b of root.querySelectorAll('button')) b.hidden = true;
     text.textContent = T.done; const sm = document.createElement('small'); sm.textContent = T.undo; text.append(sm); $('.bar').style.paddingRight = '18px'; removeEventListener('mousemove', move, true); for (const n of evs) removeEventListener(n, eat, true); setTimeout(end, 2600);
   };
-  ui(); document.documentElement.append(host);
+  // Above everything. Outside of an open dialog nothing can be clicked, so then it goes inside.
+  ui(); ([...document.querySelectorAll('dialog')].filter(d => d.matches(':modal')).at(-1) ?? document.documentElement).append(host); try { host.popover = 'manual'; host.showPopover(); } catch { }
 })();

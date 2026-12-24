@@ -23,8 +23,21 @@ export async function compile(j) {
 }
 let queue = Promise.resolve();
 export const line = fn => { const p = queue.then(fn); queue = p.catch(() => {}); return p; };
-// A server that does not answer may not hold up the other lists, and certainly not the rules for YouTube.
-export const get = async url => { const r = await fetch(url, { cache: 'no-cache', credentials: 'omit', signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('HTTP ' + r.status); const t = await r.text(); if (/^\s*<(!doctype|html)/i.test(t)) throw new Error('html'); return t; };
+// Far bigger than any real list. Without an end to it, one wrong address could fill the memory.
+const MOST = 3e7;
+// A server that stops answering may not hold up the other lists, and certainly not the rules for YouTube. A slow one gets its time as long as something comes in.
+export async function get(url) {
+  const stop = new AbortController(), quit = () => stop.abort(new Error('slow')), end = setTimeout(quit, 120000); let t = setTimeout(quit, 20000);
+  try {
+    const r = await fetch(url, { cache: 'no-cache', credentials: 'omit', signal: stop.signal }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const how = new TextDecoder(), from = r.body.getReader(); let text = '', n = 0;
+    for (;;) {
+      const { done, value } = await from.read(); if (done) break;
+      clearTimeout(t); t = setTimeout(quit, 20000); if ((n += value.length) > MOST) throw new Error('too big'); text += how.decode(value, { stream: true });
+    }
+    text += how.decode(); if (/^\s*<(!doctype|html)/i.test(text)) throw new Error('html'); return text;
+  } finally { clearTimeout(t); clearTimeout(end); stop.abort(); }
+}
 
 async function save(parts, extra = {}) {
   const { dyn = {} } = await api.storage.local.get('dyn');
@@ -34,8 +47,9 @@ async function save(parts, extra = {}) {
 }
 const current = async () => (await api.storage.local.get('dyn')).dyn?.parts ?? [];
 
-export const saveFilters = text => line(async () => {
-  await change(c => { c.filters = text; });
+// The text itself, or what to do with the text that is there: two changes right after each other both count.
+export const saveFilters = x => line(async () => {
+  const text = (await change(c => { c.filters = typeof x === 'function' ? x(c.filters) : String(x); })).filters;
   const parts = (await current()).filter(p => p.kind !== 'custom');
   if (text.trim()) parts.push(...await compile({ custom: text }));
   await save(parts);
@@ -65,7 +79,8 @@ export const update = () => line(async () => {
   if (!jobs.length && failed.length) throw new Error('offline');
   const fresh = await compile({ groups: jobs, lists });
   const keep = (await current()).filter(p => p.kind === 'custom' || failed.includes(p.id) || failed.includes(p.url));
-  const docs = fresh.find(p => p.docs)?.docs; for (const p of fresh) delete p.docs;
+  // Half a list of unsafe sites would be worse than the one from before.
+  const docs = fresh.find(p => p.docs?.length > 2000)?.docs; for (const p of fresh) delete p.docs;
   const lines = fresh.reduce((n, p) => n + (p.lines ?? 0), 0);
   const before = (await api.storage.local.get('dyn')).dyn?.lines ?? 0;
   await save([...keep, ...fresh], { time: Date.now(), lines, stamp: (await data('data/groups.json')).stamp, ...(docs ? { docs } : {}), ...(grab.length ? { grab } : {}) });
@@ -74,5 +89,6 @@ export const update = () => line(async () => {
 // After a new version the old additions no longer fit.
 export async function afterInstall() {
   const { stamp } = await data('data/groups.json'), { dyn } = await api.storage.local.get('dyn');
-  if (dyn && dyn.stamp !== stamp) await api.storage.local.set({ dyn: { parts: dyn.parts.filter(p => p.kind !== 'group'), stamp } });
+  if (!dyn || dyn.stamp === stamp) return;
+  const parts = dyn.parts.filter(p => p.kind !== 'group'); await storeDynamic(parts); await api.storage.local.set({ dyn: { parts, stamp } });
 }

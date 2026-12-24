@@ -3,7 +3,8 @@ import { t } from '../../lib/i18n.js';
 import { h, icon, look, send } from './base.js';
 import { unmask } from './unmask.js';
 const back = () => { if (history.length > 1) history.back(); else chrome.tabs.getCurrent().then(x => chrome.tabs.remove(x.id)); };
-(async () => {
+// Only as a page of its own. Inside another site somebody could make you press these buttons.
+if (self === top) (async () => {
   const url = location.hash.slice(1), host = hostOf(url), ad = location.search === '?ad', ip = location.search === '?ip', why = new URLSearchParams(location.search).get('maybe');
   const { cfg } = await send({ what: 'get' }); look(cfg); const title = why ? t.mayT : ip ? t.ipT : ad ? t.adT : t.warnT; document.title = title;
   // A known grabber or unsafe site has links of many people, so there only this one link. Otherwise the whole site.
@@ -19,7 +20,7 @@ const back = () => { if (history.length > 1) history.back(); else chrome.tabs.ge
     };
     const box = h('div', btn(t.ipNo, around, '.go'), btn(t.ipYes, open), btn(t.back, back, '.bare')); say.textContent = t.goHow;
     document.body.append(h('.warn', icon('warn'), h('h1', title), h('p', h('code', host), ' ', why ? t.mayH[why] ?? t.mayH.look : t.ipH), h('h2', t.ipAsk), box, h('label.tick', tick, site ? t.remSite : t.remPage), say, why ? h('p', t.maySure) : ''));
-    if (cfg.grabNo.includes(page()) || inList(host, cfg.grabNo)) around();
+    if (host && (cfg.grabNo.includes(page()) || inList(host, cfg.grabNo))) around();
   } else document.body.append(h('.warn', icon('warn'), h('h1', title), h('p', h('code', host), ' ', ad ? t.adH : t.warnH), h('div', btn(t.back, back, '.go'), btn(t.anyway, open)), h('label.tick', tick, site ? t.keepSite : t.keepPage)));
   send({ what: 'warned', ad }).catch(() => {});
 })();

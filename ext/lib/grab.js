@@ -11,7 +11,7 @@ export const GRAB_NAME = '^https?://([^/?#]*[.-])?(grabify|ip-?(logger|grabber|g
 // Services that show who opened a link. Also stopped as a hidden picture on another site.
 export const SPY = 'webhook.site webhook.cool requestcatcher.com requestbin.com requestbin.net pipedream.net beeceptor.com hookb.in canarytokens.com canarytokens.org canarytokens.net interact.sh oast.pro oast.live oast.site oast.online oast.fun oast.me burpcollaborator.net oastify.com'.split(' ');
 // A site that runs on somebody's own computer.
-export const TUNNEL = 'ngrok.io ngrok.app ngrok.dev ngrok-free.app ngrok-free.dev trycloudflare.com serveo.net loca.lt localhost.run lhr.life lhr.rocks pinggy.link pinggy.online pagekite.me tunnelmole.net localtunnel.me'.split(' ');
+const TUNNEL = 'ngrok.io ngrok.app ngrok.dev ngrok-free.app ngrok-free.dev trycloudflare.com serveo.net loca.lt localhost.run lhr.life lhr.rocks pinggy.link pinggy.online pagekite.me tunnelmole.net localtunnel.me'.split(' ');
 // Cheap endings that Grabify and others hand out.
 const CHEAP = 'pics icu quest monster lol mom boats yachts beauty hair fun best click site online space store top club life shop bar cloud xyz wiki tattoo guru photo cfd sbs cyou rest skin makeup autos homes'.split(' ');
 export const maybe = page => {

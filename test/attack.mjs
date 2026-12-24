@@ -1,0 +1,42 @@
+// Tries to break Umbra as a clumsy user: broken backups, strange names, wild clicking, two windows. node test/attack.mjs [ext] [parts: backup,names,rules,lists,wild]
+import http from 'node:http'; import { edge, sleep } from './edge.mjs';
+let ok = 0, bad = 0; const t = (n, v, x) => { v ? ok++ : bad++; console.log((v ? 'ok   ' : 'FAIL ') + n + (v ? '' : ' ' + JSON.stringify(x)?.slice(0, 500))); };
+const srv = http.createServer((q, r) => { if (q.url === '/slow.txt') { r.setHeader('content-type', 'text/plain'); let i = 0; const x = setInterval(() => { r.write('||traag' + i + '.example^\n'); if (++i > 25) { clearInterval(x); r.end(); } }, 1000); return; } r.setHeader('content-type', q.url.endsWith('.txt') ? 'text/plain' : 'text/html'); r.end(q.url === '/list.txt' ? '! Title: Test\n||lijst.example^\nsite.example##.lijstje\n' : q.url === '/junk.txt' ? '\u0000\u0001 ((( ##\n@@\n/[/\n||\n*$$$\n##:has(:has(\n' : q.url === '/slow.txt' ? '' : q.url === '/big.txt' ? '||a.example^\n' + 'x'.repeat(80e6) : '<title>x</title><p class="lijstje weg">hoi</p>'); }).listen(0), port = srv.address().port;
+const b = await edge(process.argv[2] ?? 'out/umbra-chrome', ['--host-resolver-rules=MAP *.example 127.0.0.1:' + port, '--disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable']); const stop = setTimeout(() => { console.log('STOP too long'); b.stop().then(() => process.exit(1)); }, 118000);
+const only = (process.argv[3] ?? '').split(',').filter(Boolean), want = n => !only.length || only.includes(n);
+const o = await b.tab(), url = `chrome-extension://${b.id}/options.html#`; await o.go(url + 'home'); await sleep(1200);
+const send = m => o.js(`chrome.runtime.sendMessage(${JSON.stringify(m)})`), state = () => o.js(`(async()=>({ scripts:(await chrome.scripting.getRegisteredContentScripts()).length, rules:(await chrome.declarativeNetRequest.getDynamicRules()).length, sets:(await chrome.declarativeNetRequest.getEnabledRulesets()).length }))()`);
+const pages = async () => { const out = []; for (const p of ['home', 'block', 'calm', 'privacy', 'yt', 'sites', 'rules', 'look', 'app']) { await o.go('about:blank'); await o.go(url + p); await sleep(260); if (!(await o.js(`!!document.querySelector('main h1') && document.querySelector('main').textContent.length > 40`))) out.push(p); } return out; };
+const base = await state(), healthy = async n => { await sleep(500); const s = await state(), broken = await pages(); t(n, s.scripts >= base.scripts && s.rules >= base.rules && s.sets === base.sets && !broken.length, { s, base, broken }); };
+console.log('start', JSON.stringify(base));
+const good = await o.js(`chrome.runtime.sendMessage({what:'get'}).then(r=>r.cfg)`), restore = cfg => send({ what: 'restore', cfg: { ...good, ...cfg } });
+if (want('backup')) {
+// 1. Backups that are damaged or made by hand.
+for (const [n, c] of Object.entries({ 'text instead of lists': { off: 'nu.nl', soft: 5, channels: null, pops: {}, grabOk: 'x', locYes: true }, 'empty parts': { yt: null, groups: null }, 'yt wrong inside': { yt: { cats: 'sponsor', quality: 7, on: 'ja' } }, 'strange sites': { off: ['', null, 5, 'h\u00e9\u00e9.nl', 'a..b', '-', '*', '[::1]', 'x y.nl', 'nu.nl.', 'a'.repeat(300) + '.nl', '<all_urls>'], soft: ['*', '/', 'a..b', 'h\u00e9\u00e9.nl'], dark: ['', '*', 'a..b'], unlock: ['://'], locYes: ['h\u00e9.nl', ''], pops: [null] }, 'strange links': { grabOk: ['||||', 'x'.repeat(5000), '\u00e9/\u00e9', 7, ''], grabNo: [null] }, 'strange looks': { theme: 'paars', accent: '__proto__', lang: 'xx', pauseUntil: 'morgen' }, 'pause for ever': { pauseUntil: 9e15 }, 'lists wrong': { lists: 5 }, 'lists wrong inside': { lists: [null, 5, {}, { url: 'nope' }] }, 'rules wrong': { filters: { a: 1 } } })) {
+  await restore(c).catch(() => {}); await healthy('backup: ' + n); await restore({ filters: '', lists: [] }).catch(() => {}); }
+for (const c of [null, [], 'x', 7]) { const r = await send({ what: 'set', cfg: { pops: ['blijft.example'] } }).then(() => send({ what: 'restore', cfg: c })); t('backup without settings (' + JSON.stringify(c) + '): refused, nothing lost', r?.error && (await o.js(`chrome.runtime.sendMessage({what:'get'}).then(r=>r.cfg.pops.join())`)) === 'blijft.example', r); } await restore({ pops: [] });
+t('back to normal', JSON.stringify(await state()) === JSON.stringify(base), await state());
+} if (want('names')) {
+// 2. Names typed in the box, and sites that come from the button.
+for (const h of ['nu.nl.', 'a..b', '...', 'x_y.example', 'http://user:pw@site.example:81/x?y#z', '\u4f8b\u3048.jp', '1.2.3.4', '999.1', 'co.uk', ' ', '%00.nl', 'a.b'.repeat(200)]) { await o.go('about:blank'); await o.go(url + 'sites'); await sleep(250); await o.js(`(()=>{const i=document.querySelector('main input');i.value=${JSON.stringify(h)};i.form.requestSubmit()})()`); await sleep(250); }
+for (const h of ['[::1]', 'localhost', 'x_y.example', '']) await send({ what: 'site', host: h, off: true });
+await healthy('strange names in the box'); console.log('   kept:', await o.js(`chrome.runtime.sendMessage({what:'get'}).then(r=>r.cfg.off.map(x=>x.slice(0,30)).join(' '))`)); await restore({});
+} if (want('rules')) {
+// 3. Own rules.
+for (const [n, f] of Object.entries({ junk: '((( \u0000 ##\n##\n@@\n||\n/[/\n##:has(:has(\nx##+js(\nx##+js()\n$$$\n!#if\n!#include x', regex: Array.from({ length: 1500 }, (_, i) => `/^https?:\\/\\/a${i}(x+x+)+y/`).join('\n'), 'one bad between good': '||goed.example^\n/(/\n||ook-goed.example^$badoption\nsite.example##.weg' })) { const r = await send({ what: 'filters', text: f }); await healthy('own rules: ' + n); if (r?.error) console.log('   ', r); }
+const s = await b.tab(); await s.go('http://site.example/'); await sleep(900); t('good own rule still works', (await s.js(`getComputedStyle(document.querySelector('.weg')).display`)) === 'none'); await send({ what: 'filters', text: '' });
+} if (want('lists')) {
+// 4. Lists: junk, far too big, twice, and none at all.
+for (const l of ['junk', 'big']) { const t0 = Date.now(), r = await Promise.race([send({ what: 'addList', url: `http://lijst.example/${l}.txt` }).catch(e => ({ error: String(e) })), sleep(25000).then(() => 'slow')]); t(`list ${l}: refused with a message`, r?.error, [r, Date.now() - t0]); }
+await Promise.all([1, 2, 3].map(() => send({ what: 'addList', url: 'http://lijst.example/list.txt' }))); t('same list three times: there once', (await o.js(`chrome.runtime.sendMessage({what:'get'}).then(r=>r.cfg.lists.length)`)) === 1);
+await send({ what: 'removeList', url: 'http://lijst.example/list.txt' }); const slow = await send({ what: 'addList', url: 'http://lijst.example/slow.txt' }); t('list that takes 26 seconds: comes in complete', !slow?.error && (await o.js(`chrome.runtime.sendMessage({what:'get'}).then(r=>r.cfg.lists.find(l=>/slow/.test(l.url))?.count)`)) > 0, slow); await send({ what: 'removeList', url: 'http://lijst.example/slow.txt' }); await healthy('after lists');
+} if (want('wild')) {
+// 5. Wild clicking: every switch on every page, many times.
+await o.js(`(async()=>{for(const p of ['block','calm','privacy','yt','look','app']){location.hash=p;await new Promise(r=>setTimeout(r,200));for(let i=0;i<4;i++)for(const x of document.querySelectorAll('main .tg, main .chip'))x.click()}})()`); await sleep(2500);
+const wild = await o.js(`chrome.runtime.sendMessage({what:'get'}).then(r=>r.cfg)`); const diff = Object.keys(good).filter(k => JSON.stringify(good[k]) !== JSON.stringify(wild[k]) && !['groups', 'yt', 'welcomed'].includes(k)); await restore({}); await healthy('wild clicking'); console.log('   switched:', diff.join(' '));
+// 6. Two settings pages: what you do in one must not undo the other.
+const o2 = await b.tab(); await o2.go(url + 'sites'); await sleep(700); await send({ what: 'set', cfg: { pops: ['een.example', 'twee.example'] } }); await o2.go('about:blank'); await o2.go(url + 'sites'); await sleep(700);
+await send({ what: 'set', cfg: { pops: ['een.example', 'twee.example', 'drie.example'] } }); await sleep(300); await o2.js(`[...document.querySelectorAll('main .item')].find(x=>x.textContent.startsWith('een.example')).querySelector('button').click()`); await sleep(500);
+t('two windows: nothing lost', (await o.js(`chrome.runtime.sendMessage({what:'get'}).then(r=>r.cfg.pops.join())`)) === 'twee.example,drie.example', await o.js(`chrome.runtime.sendMessage({what:'get'}).then(r=>r.cfg.pops.join())`)); await restore({});
+}
+clearTimeout(stop); console.log(ok + ' ok, ' + bad + ' bad'); await b.stop(); process.exit(bad ? 1 : 0);

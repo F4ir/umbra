@@ -2,7 +2,7 @@
 import { t } from '../../lib/i18n.js';
 import { eclipse, h, look } from './base.js';
 look({ lang: '', theme: 'auto', accent: 'violet' }); document.title = t.go0;
-const ua = navigator.userAgent, fox = /Firefox\//.test(ua), here = decodeURIComponent(location.pathname).replace(/\/[^/]*$/, ''), win = /^\/[A-Z]:/i.test(here), folder = win ? here.slice(1).replaceAll('/', '\\') : here;
+const ua = navigator.userAgent, fox = /Firefox\//.test(ua), here = decodeURIComponent(location.pathname).replace(/\/[^/]*$/, ''), win = /^\/[A-Z]:/i.test(here), folder = win ? here.slice(1).replaceAll('/', '\\') : location.host ? '\\\\' + location.host + here.replaceAll('/', '\\') : here;
 const page = FIREFOX ? 'about:debugging#/runtime/this-firefox' : /Edg\//.test(ua) ? 'edge://extensions' : navigator.brave ? 'brave://extensions' : 'chrome://extensions';
 const copy = text => {
   const b = h('button.btn.go', { type: 'button', onclick: async () => {

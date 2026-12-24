@@ -125,8 +125,8 @@ function versionCard() {
 function pageApp() {
   const when = dyn?.time ? t.updLast(new Date(dyn.time).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })) : t.updNever(date(info.built, { day: 'numeric', month: 'long', year: 'numeric' }));
   const upd = async e => { const b = e.currentTarget; b.disabled = true; say('upd', t.updBusy); try { const r = await send({ what: 'update' }); say('upd', t.updDone(r.lines), 'ok'); } catch { say('upd', t.updBad, 'bad'); } await refresh(); };
-  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { try { const x = JSON.parse(await file.files[0].text()); if (x?.umbra !== 1 || typeof x.cfg !== 'object') throw 0; say('bak', t.loading); await send({ what: 'restore', cfg: x.cfg }); draft = null; say('bak', t.importOk, 'ok'); await refresh(); } catch { say('bak', t.importBad, 'bad'); } } });
-  const exp = () => { const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ umbra: 1, cfg }, null, 2)], { type: 'application/json' })), download: `umbra-${day()}.json` }); a.click(); };
+  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => { try { const x = JSON.parse(await file.files[0].text()); if (x?.umbra !== 1) throw 0; say('bak', t.loading); await send({ what: 'restore', cfg: x.cfg }); draft = null; say('bak', t.importOk, 'ok'); await refresh(); } catch { say('bak', t.importBad, 'bad'); } } });
+  const exp = () => { const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ umbra: 1, cfg }, null, 2)], { type: 'application/json' })), download: `umbra-${day()}.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
   return [h('h1', t.nav_app), versionCard(),
     h('.card.opts', flip('updates', t.upd, t.updH), h('.opt', h('div', h('b', when), msg('upd')), h('button.btn', { type: 'button', onclick: upd }, icon('reload'), t.updNow))),
     h('.card', h('h2', t.backup), h('p', t.backupH), h('.chips', h('button.btn', { type: 'button', onclick: exp }, t.export), h('button.btn', { type: 'button', onclick: () => file.click() }, t.import), file), msg('bak')),
@@ -154,6 +154,12 @@ function draw() {
 }
 async function refresh() { ({ cfg, info, dyn, version, news, yt: ytInfo } = await send({ what: 'get' })); if (now() === 'home') stats = (await send({ what: 'stats' })) ?? undefined; if (stats && !stats.total) stats = undefined; draw(); }
 addEventListener('hashchange', async () => { notes = {}; query = ''; scrollTo(0, 0); await refresh(); });
+// Something changed somewhere else, in the menu or in a second window: work on with that, so nothing gets lost.
+chrome.storage.onChanged.addListener((x, area) => {
+  const now = area === 'local' && x.cfg?.newValue; if (!now || !cfg) return; const was = cfg.filters; cfg = now;
+  if (draft !== null && now.filters !== was && now.filters.startsWith(was.trimEnd())) draft = draft.trimEnd() + '\n' + now.filters.slice(was.trimEnd().length).trimStart();
+  if (!document.hasFocus() && !document.activeElement?.matches('input,textarea')) draw(); else if (draft !== null) { const a = document.querySelector('main textarea'); if (a && a.value !== draft) a.value = draft; }
+});
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => cfg && look(cfg));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && draft === null && !document.activeElement?.matches('input,textarea')) refresh(); });
 (async () => { welcome = location.hash === '#welkom'; await refresh(); if (cfg.welcomed) { if (welcome) { welcome = false; draw(); } } })();

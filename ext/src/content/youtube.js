@@ -18,7 +18,8 @@
     const flexy = $('ytd-watch-flexy'); if (flexy && flexy.getAttribute('video-id') && flexy.getAttribute('video-id') !== videoId()) return null;
     const a = $('ytd-watch-metadata ytd-video-owner-renderer ytd-channel-name a[href], #owner ytd-channel-name a[href], .slim-owner-icon-and-title[href]');
     const href = a?.getAttribute('href'); if (!href) return null;
-    return { id: decodeURIComponent(href).toLowerCase().replace(/^\/(?=@)/, ''), name: a.textContent.trim() || href };
+    let id = href; try { id = decodeURIComponent(href); } catch { }
+    return { id: id.toLowerCase().replace(/^\/(?=@)/, ''), name: a.textContent.trim() || href };
   };
   chrome.runtime.onMessage.addListener((m, s, reply) => { if (m?.what === 'channel' && top) reply(channel()); });
   const go = off => { const key = 'umbra-' + videoId() + off, last = +sessionStorage.getItem(key) || 0; if (Date.now() - last < 20000) return; sessionStorage.setItem(key, Date.now()); const u = new URL(location.href); if (off) u.searchParams.set('umbra', 'off'); else u.searchParams.delete('umbra'); location.replace(u); };

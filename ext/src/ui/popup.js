@@ -41,7 +41,11 @@ function help() {
   const set = async on => { await list('soft', on); menu = ''; reload(); draw(); }, off = async () => { cfg = await send({ what: 'site', host: hst, off: true }); menu = ''; reload(); draw(); };
   return h('section.help', h('p', yt ? t.helpYt : soft ? t.helpSoft : t.help), h('.two', yt ? h('button.btn.go', { type: 'button', onclick: () => { menu = ''; send({ what: 'ytNow' }).catch(() => {}).then(reload); draw(); } }, t.fixYt) : soft ? h('button.btn', { type: 'button', onclick: () => set(false) }, t.softOff) : h('button.btn.go', { type: 'button', onclick: () => set(true) }, t.softOn), h('button.btn', { type: 'button', onclick: off }, t.offSite)));
 }
+// A redraw in the middle of a click would swallow it, and one while you use the keyboard would lose your place.
+let held = false; addEventListener('pointerdown', () => { held = true; }, true); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, () => setTimeout(() => { held = false; }), true);
+chrome.storage.onChanged.addListener((x, area) => { if (area === 'local' && x.cfg?.newValue && cfg) cfg = x.cfg.newValue; });
 function draw() {
+  const all0 = [...document.querySelectorAll('button')], focus = all0.indexOf(document.activeElement), label0 = document.activeElement?.textContent;
   const hst = host(), all = isOn(cfg), off = !!hst && inList(hst, cfg.off), on = all && !!hst && !off, gs = hst ? groups() : [];
   const ring = on ? gs.filter(g => g.b).map(g => ({ n: g.b, color: color(g.c) })) : [];
   const flip = async () => { if (!all) { cfg = await send({ what: 'set', cfg: { on: true, pauseUntil: 0 } }); } else if (hst) cfg = await send({ what: 'site', host: hst, off: !off }); else return; draw(); if (hst) reload(); };
@@ -73,6 +77,7 @@ function draw() {
       on ? h('button.btn', { type: 'button', 'aria-expanded': String(menu === 'help'), onclick: () => openMenu('help') }, icon('help'), t.broken) : ''),
   ].filter(x => x !== ''));
   const l = document.querySelector('.list'); if (l) l.scrollTop = old;
+  if (focus >= 0) { const all1 = [...document.querySelectorAll('button')]; (all1[focus]?.textContent === label0 ? all1[focus] : all1.find(b => b.textContent === label0))?.focus({ preventScroll: true }); }
 }
 const page = async p => { await chrome.tabs.create({ url: chrome.runtime.getURL('options.html#' + p) }); close(); };
 (async () => {
@@ -83,6 +88,6 @@ const page = async p => { await chrome.tabs.create({ url: chrome.runtime.getURL(
   await load();
   if (/(^|\.)youtube\.com$/.test(hostOf(tab?.url ?? ''))) channel = await chrome.tabs.sendMessage(tab.id, { what: 'channel' }, { frameId: 0 }).catch(() => null);
   draw();
-  let last = JSON.stringify(data);
-  setInterval(async () => { tab = await chrome.tabs.get(tab.id).catch(() => tab); await load(); const s = JSON.stringify(data) + tab.url; if (s !== last) { last = s; draw(); } }, 1000);
+  let last = JSON.stringify(data) + tab?.url;
+  setInterval(async () => { if (held) return; tab = await chrome.tabs.get(tab.id).catch(() => tab); await load(); const s = JSON.stringify(data) + tab.url; if (s !== last && !held) { last = s; draw(); } }, 1000);
 })();

@@ -21,7 +21,7 @@ function ask(tab, host, kind, c) {
 // Yes and no are remembered. No answer counts as no for now, and Umbra asks again another time.
 export async function answer(m, s) {
   const w = waiting.get(s.tab.id), host = noWww(hostOf(s.tab.url ?? '')); if (!w || w.host !== m.host || host !== m.host) return;
-  if (m.yes === null) { quiet.set(host, Date.now()); w.done(false); return; }
+  if (m.yes === null) { if (quiet.size > 500) quiet.clear(); quiet.set(host, Date.now()); w.done(false); return; }
   await change(c => { for (const k of ['locYes', 'locNo']) c[k] = c[k].filter(h => h !== host); c[m.yes ? 'locYes' : 'locNo'].push(host); });
   await Promise.all([applyRules(), applyScripts()]); w.done(m.yes === true);
   if (m.yes && w.kind !== 'geo') api.tabs.reload(s.tab.id);

@@ -9,7 +9,7 @@ import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '.
   if (!isOn(c) || inList(top, [...c.off, ...c.soft]) || inList(host, [...c.off, ...c.soft])) return;
   if (/(^|\.)youtube(-nocookie)?\.com$/.test(host) && (!c.yt.on || (c.channels.length && /[?&]umbra=off/.test(location.search)))) return;
 
-  const order = ORDER, on = g => typeof g === 'string' ? g === 'c' || c.lists.some(l => l.on && 'l' + l.url === g) : order[g][0] === 'cookies' ? c.cookies : c.groups[order[g][0]] ?? order[g][1];
+  const order = ORDER, on = g => typeof g === 'string' ? g === 'c' || c.lists.some(l => l.on && 'l' + l.url === g) : !order[g] ? false : order[g][0] === 'cookies' ? c.cookies : c.groups[order[g][0]] ?? order[g][1];
   const hide = new Set(), except = new Set();
   const take = sels => { for (const s of sels) if (s[0] === '!') except.add(s.slice(1)); else hide.add(s); };
   const num = g => /^\d+$/.test(g) ? +g : g;
@@ -62,11 +62,14 @@ import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '.
     if (fresh.length) plan();
   };
   const plan = (ms = 60) => { timer ??= setTimeout(send, ms); };
+  // A dialog that was hidden still keeps everything behind it from being clicked. Then it has to close as well. A site that keeps opening it wins after a few times.
+  let closed = 0; const free = () => { for (const d of document.querySelectorAll('dialog[open]')) if (closed < 20 && d.matches(':modal') && getComputedStyle(d).display === 'none') { closed++; d.close(); } };
+  addEventListener('pointerdown', free, true);
   const mo = new MutationObserver(ms => {
-    for (const m of ms) if (m.type === 'attributes') look(m.target); else for (const n of m.addedNodes) scan(n);
+    for (const m of ms) if (m.attributeName === 'open') { if (m.target.localName === 'dialog') setTimeout(free, 400); } else if (m.type === 'attributes') look(m.target); else for (const n of m.addedNodes) scan(n);
     if (fresh.length) plan();
   });
-  mo.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id'] });
+  mo.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id', 'open'] });
   if (document.documentElement) scan(document.documentElement);
   send();
 })();

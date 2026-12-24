@@ -1,4 +1,4 @@
-import { api, hostOf, inList, isNl, isOn, noWww } from '../../lib/shared.js';
+import { api, hostOf, inList, isNl, isOn, noWww, withDefaults } from '../../lib/shared.js';
 import { change, data, getCfg } from './state.js';
 import { allowOnce, applyRules, watchOnce } from './rules.js';
 import { applyPrivacy, applyScripts } from './scripts.js';
@@ -36,7 +36,7 @@ const copyLink = async (tab, url) => api.scripting.executeScript({ target: { tab
 } }).catch(() => {});
 const pick = async tabId => { await api.scripting.executeScript({ target: { tabId }, args: [isNl(await getCfg())], func: nl => { self.umbraNl = nl; } }).catch(() => {}); await api.scripting.executeScript({ target: { tabId }, files: ['content/picker.js'] }).catch(() => {}); };
 async function toggleSite(host, off) {
-  host = noWww(host); if (!host) return;
+  host = noWww(String(host ?? '')); if (!host) return;
   await change(c => { const now = inList(host, c.off); if (off === now) return; c.off = off ?? !now ? [...c.off, host] : c.off.filter(h => !(host === h || host.endsWith('.' + h))); });
   await applyAll();
 }
@@ -73,9 +73,11 @@ const page = {
   removeList: m => removeList(m.url),
   update,
   async restore(m) {
-    const { filters = '', lists = [], ...rest } = m.cfg;
-    await change(c => { for (const k in c) if (k in rest) c[k] = rest[k]; c.lists = []; c.welcomed = true; });
-    await saveFilters(String(filters));
+    if (!m.cfg || typeof m.cfg !== 'object' || Array.isArray(m.cfg)) throw new Error('backup');
+    // On, off and paused stay as they are now: a backup only brings back what you set up.
+    const { filters, lists, on, pauseUntil, ...rest } = withDefaults(m.cfg);
+    await change(c => { Object.assign(c, rest, { lists: [], welcomed: true }); });
+    await saveFilters(filters);
     const failed = []; for (const l of lists) try { await addList(l.url); if (l.on === false) await change(c => { const x = c.lists.find(x => x.url === l.url); if (x) x.on = false; }); } catch { failed.push(l.url); }
     await applyAll(); return { failed };
   },
@@ -89,7 +91,7 @@ const content = {
   generic, procedural: (m, s) => procedural(s),
   async insertCSS(m, s) { await insert(s, String(m.css)); },
   async removeCSS(m, s) { await api.scripting.removeCSS({ target: { tabId: s.tab.id, frameIds: [s.frameId] }, css: String(m.css), origin: 'USER' }).catch(() => {}); },
-  async hide(m) { const c = await getCfg(), line = String(m.line).replace(/[\r\n]/g, ' '); if (!/^[^#\s]+##[^+^]/.test(line)) return; await saveFilters((c.filters.trimEnd() + '\n' + line).trim() + '\n'); },
+  async hide(m) { const line = String(m.line).replace(/[\r\n]/g, ' '); if (!/^[^#\s]+##[^+^]/.test(line)) return; await saveFilters(old => (old.trimEnd() + '\n' + line).trim() + '\n'); },
   async sponsor(m, s) { const n = Math.min(3600, Math.max(0, Math.round(+m.sec || 0))); count('s', n); const t = await tab(s.tab.id); if (t) t.skipped += n; },
   async consentOn(m, x) { const c = await getCfg(); return { on: isOn(c) && c.cookies && !inList(hostOf(x.tab.url ?? ''), [...c.off, ...c.soft]) }; },
   async refused(m, x) { refused(x); },
