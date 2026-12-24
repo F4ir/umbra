@@ -1,4 +1,5 @@
 // Point at something on the page and hide it for good.
+import { tell } from './tell.js';
 (() => {
   if (self.$umbraPick) { self.$umbraPick(); return; }
   if (self !== self.top) return;
@@ -58,7 +59,7 @@ button{border:0;border-radius:10px;padding:9px 14px;background:#2a2340;color:#ef
   addEventListener('mousemove', move, true); addEventListener('keydown', key, true); addEventListener('scroll', draw, true); for (const n of evs) addEventListener(n, eat, true);
   $('#stop').onclick = end; $('#more').onclick = () => choose(pos + 1); $('#less').onclick = () => choose(pos - 1);
   $('#hide').onclick = () => {
-    const h = location.hostname.replace(/^www\./, ''); chrome.runtime.sendMessage({ what: 'hide', line: `${h}##${sel}` }).catch(() => {});
+    const h = location.hostname.replace(/^www\./, ''); tell({ what: 'hide', line: `${h}##${sel}` });
     try { const s = new CSSStyleSheet(); s.replaceSync(sel + '{display:none!important}'); document.adoptedStyleSheets.push(s); } catch { }
     cur = null; box.hidden = true; for (const b of root.querySelectorAll('button')) b.hidden = true;
     text.textContent = T.done; const sm = document.createElement('small'); sm.textContent = T.undo; text.append(sm); $('.bar').style.paddingRight = '18px'; removeEventListener('mousemove', move, true); for (const n of evs) removeEventListener(n, eat, true); setTimeout(end, 2600);

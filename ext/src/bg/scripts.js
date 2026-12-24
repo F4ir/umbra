@@ -1,5 +1,6 @@
 // Page scripts: registered with the browser so they run before the page does.
 import { api, isOn, patternsFor, PRIVATE } from '../../lib/shared.js';
+import { TRUST } from '../../lib/paste.js';
 import { MAPS, PLACES } from '../../lib/where.js';
 import { data, getCfg, groupOn, serial } from './state.js';
 
@@ -29,6 +30,7 @@ export const applyScripts = serial(async () => {
     // Not on YouTube: that never asks, and its locked frames would only give messages in the error list.
     if (c.loc) for (const [id, world] of [['geo', 'MAIN'], ['geoask', 'ISOLATED']]) add(id, [`content/${id}.js`], { world, matchOriginAsFallback: true, excludeMatches: [...new Set([...not, ...patternsFor([...PLACES, ...c.locYes]), ...MAPS, ...YT])] });
     if (c.grab) add('windows', ['content/windows.js'], { world: 'MAIN', matchOriginAsFallback: true, excludeMatches: [...new Set([...not, ...YT])] });
+    if (c.paste) for (const [id, world] of [['paste', 'MAIN'], ['pasteask', 'ISOLATED']]) add(id, [`content/${id}.js`], { world, matchOriginAsFallback: true, excludeMatches: [...new Set([...not, ...YT, ...patternsFor([...TRUST, 'localhost', '127.0.0.1', ...c.pasteOk])])] });
     if (c.notify) add('notify', ['content/notify.js'], { world: 'MAIN' });
     if (c.links) add('links', ['content/links.js'], { matches: ['*://*.facebook.com/*', '*://*.instagram.com/*', '*://*.youtube.com/*', '*://*.bing.com/*', '*://*.reddit.com/*', '*://*.linkedin.com/*', '*://duckduckgo.com/*', '*://*.google.com/*', '*://*.google.nl/*', '*://*.google.be/*', '*://*.google.de/*', '*://*.google.co.uk/*', '*://*.google.fr/*', '*://*.google.es/*', '*://*.google.it/*'], allFrames: false });
     if (c.yt.on) for (const world of ['MAIN', 'ISOLATED']) add('yt-' + world.toLowerCase(), [`scriptlets/yt-${world.toLowerCase()}.js`], { matches: [...YT, '*://*.youtubekids.com/*'], world });

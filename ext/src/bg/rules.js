@@ -91,6 +91,7 @@ export async function chosen(host, tab) {
 
 // "Allow" or "Open anyway" on the warning page: this once, in this tab. As soon as the tab is somewhere else, the warning is back.
 const ofTab = async tab => (await dnr.getSessionRules()).filter(r => r.condition.tabIds?.includes(tab));
+export const allowed = async (host, tab) => (await ofTab(tab)).some(r => r.priority === TOP && r.condition.requestDomains?.includes(host));
 const drop = async rules => { if (rules.length) { await dnr.updateSessionRules({ removeRuleIds: rules.map(r => r.id) }); await tidy(rules.map(r => r.condition.requestDomains[0])); } };
 // A site you let through once can leave a service worker in your browser. That answers by itself the next time, and then no rule gets to see it. So it goes when you leave, or at the next start. A private window forgets everything by itself.
 let tidying = Promise.resolve(); const once = fn => tidying = tidying.catch(() => {}).then(async () => { const { once: old = [] } = await api.storage.local.get('once'), now = await fn(old); if (now) await (now.length ? api.storage.local.set({ once: now }) : api.storage.local.remove('once')); });

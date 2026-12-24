@@ -42,6 +42,11 @@ Most ad blockers keep their best parts for a paid version, or let some ads throu
 **Private windows**
 - Works there too, once you allow it in the settings of your browser (Details of Umbra, then Allow in InPrivate or Allow in Incognito). Names of sites from a private window are not saved, unless you tick remember or change a setting for a site yourself.
 
+**Fake sites and tricks**
+- An address that looks like a well-known site, such as dlscord.com, gets a warning before you type your password there. Umbra compares the address on your own computer, nothing is sent.
+- A fake captcha that puts a command on your clipboard and asks you to press Windows + R does not get its way. Umbra stops the copying and asks you first. Sites where programmers copy commands, such as GitHub, just work.
+- Right-click a link and choose "Where does this link go?" to see where it ends up, without opening it.
+
 **Location and IP address**
 - A site that asks for your location, or looks up your IP address, gets nothing until you allow it. The question appears at the bottom left of the page. Closing it means no.
 - Sites about places, such as Google Maps, food delivery, public transport and the weather, just work. There the browser itself asks for permission.
@@ -66,6 +71,7 @@ Most ad blockers keep their best parts for a paid version, or let some ads throu
 |---|---|
 | ![Overview](docs/screenshots/home.png) | ![An IP grabber is stopped](docs/screenshots/grabber.png) |
 | ![Privacy and safety](docs/screenshots/privacy.png) | ![YouTube](docs/screenshots/yt.png) |
+| ![A fake site is stopped](docs/screenshots/fake.png) | |
 
 The numbers in the overview are examples. Every setting has its own tab, and you can search for one.
 
@@ -116,6 +122,7 @@ Download `Umbra-Firefox.zip`, unpack it and open `start-here.html` in Firefox. F
 
 ## What it cannot do
 
+- A fake site with a completely different name does not look like anything, so Umbra only knows it when it is on a list. Always check the address before you sign in.
 - Every website you open sees your IP address, that is how the internet works. An IP grabber on an unknown, normal-looking domain cannot be recognised before you open it. If you do not trust a link, do not open it. A VPN hides your address everywhere.
 - Umbra turns off connecting to sites in advance, because that alone already shows your IP address. Pages may open a fraction later. It goes back to normal when you turn IP grabbers off in the settings.
 
@@ -128,7 +135,7 @@ Umbra collects nothing, has no server and no account. The statistics stay in you
 | The filter lists | New rules, once a day and for YouTube every 3 hours |
 | GitHub | Once a day: is there a new version? You can turn this off |
 | [SponsorBlock](https://sponsor.ajay.app) | Sponsor segments on YouTube. It gets a small piece of a code, so it cannot tell which video you watch |
-| unshorten.me, redirectcheck.org, domainee.dev or microlink.io | Only when you choose Do not allow for an IP grabber. They get to see that link |
+| unshorten.me, redirectcheck.org, domainee.dev or microlink.io | Only when you choose Do not allow for an IP grabber, or ask where a link goes. They get to see that link |
 
 ## Build it yourself
 
@@ -178,6 +185,12 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | `test/strict.mjs` | Do the right windows close, and do the others open? |
 | `test/redirect.mjs` | Are redirects to ads stopped? |
 | `test/chosen.mjs` | Does a site on the ad list just open when you go there yourself? |
+| `test/fake.mjs` | Do you get the warning on a fake site, and never on a normal one? |
+| `test/paste.mjs` | Can a page put a command on your clipboard without you knowing? |
+| `test/words.mjs` | Are fake addresses and commands recognised, and normal ones left alone? |
+| `test/whereto.mjs` | Does the link check give the right answer without opening the link? |
+| `test/update.mjs` | Do pages that were open during an update stay quiet? |
+| `test/ytlive.mjs` | Does a YouTube setting count at once on a page that is already open? |
 | `test/bait.mjs` | Can a site tell there is an ad blocker? |
 | `test/fill.mjs` | Do real ads still go when an empty bait box is left alone? |
 | `test/sound.mjs` | Are the volume and speed really what the menu says? |

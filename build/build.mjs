@@ -133,10 +133,12 @@ async function make(target) {
     esbuild.build({ ...common, entryPoints: [src('bg/main.js')], outfile: path.join(out, 'bg.js'), format: 'esm' }),
     esbuild.build({ ...common, entryPoints: [src('compile.js')], outfile: path.join(out, 'compile.js'), format: 'esm' }),
     esbuild.build({ ...common, entryPoints: { popup: src('ui/popup.js'), options: src('ui/options.js'), blocked: src('ui/blocked.js'), start: src('ui/start.js') }, outdir: out, format: 'iife' }),
-    esbuild.build({ ...common, entryPoints: { cosmetic: src('content/cosmetic.js'), picker: src('content/picker.js'), youtube: src('content/youtube.js'), dpg: src('content/dpg.js'), links: src('content/links.js'), privacy: src('content/privacy.js'), notify: src('content/notify.js'), unlock: src('content/unlock.js'), autoplay: src('content/autoplay.js'), clicks: src('content/clicks.js'), geo: src('content/geo.js'), geoask: src('content/geoask.js'), windows: src('content/windows.js') }, outdir: path.join(out, 'content'), format: 'iife' }),
+    esbuild.build({ ...common, entryPoints: { cosmetic: src('content/cosmetic.js'), picker: src('content/picker.js'), youtube: src('content/youtube.js'), dpg: src('content/dpg.js'), links: src('content/links.js'), privacy: src('content/privacy.js'), notify: src('content/notify.js'), unlock: src('content/unlock.js'), autoplay: src('content/autoplay.js'), clicks: src('content/clicks.js'), geo: src('content/geo.js'), geoask: src('content/geoask.js'), windows: src('content/windows.js'), paste: src('content/paste.js'), pasteask: src('content/pasteask.js') }, outdir: path.join(out, 'content'), format: 'iife' }),
   ]);
-  w('content/procedural.js', fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-api.js'), 'utf8') + '\n' + fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-procedural-api.js'), 'utf8'));
-  fs.copyFileSync(path.join(V, 'autoconsent/dist/addon-mv3/content.bundle.js'), path.join(out, 'content/consent.js'));
+  // After an update a page that was still open keeps its old scripts. Those may not fill the error list.
+  const quiet = (s, n) => { const x = s.split('chrome.runtime.sendMessage('); if (x.length !== n + 1) throw new Error('other messages than expected: ' + (x.length - 1)); return x.join('(async m => { try { return await chrome.runtime.sendMessage(m); } catch { } })('); };
+  w('content/procedural.js', quiet(fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-api.js'), 'utf8') + '\n' + fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-procedural-api.js'), 'utf8'), 3));
+  w('content/consent.js', quiet(fs.readFileSync(path.join(V, 'autoconsent/dist/addon-mv3/content.bundle.js'), 'utf8'), 1));
   fs.copyFileSync(path.join(V, 'autoconsent/rules/compact-rules.json'), path.join(out, 'data/consent.json'));
 
   // Manifest

@@ -1,6 +1,6 @@
 // The message at the bottom left of a page. It sits in a closed box the page cannot reach.
 import { api } from '../../lib/shared.js';
-// o: title, host, text, buttons [[label, look, message]], cross (message for the cross), gone (message when nobody answers), ms
+// o: title, host, text, code (shown as it is), copy (put on the clipboard after a yes), buttons [[label, look, message]], cross (message for the cross), gone (message when nobody answers), ms
 export const toast = (tabId, o) => api.scripting.executeScript({ target: { tabId }, func: show, args: [o] }).then(() => true, () => false);
 function show(o) {
   globalThis.umbraToast?.();
@@ -15,9 +15,10 @@ function show(o) {
   // Only a real click counts, a page cannot press these buttons. Nor can it put something on top, or slide the message under your mouse: a yes only counts when you could see it, on the same spot, for a moment.
   const eye = new IntersectionObserver(x => { clear = x.at(-1).isVisible !== false; if (x.some(e => e.isVisible === false)) still = Date.now(); }, { trackVisibility: true, delay: 100 }), watch = setInterval(() => { if (box.parentNode !== home()) raise(); const r = card.getBoundingClientRect(), now = [r.x, r.y, r.width].map(Math.round).join(); if (now !== place) { place = now; still = Date.now(); } }, 60);
   const seen = m => { if (!m || m.yes === false || m.yes === null) return true; if (clear && Date.now() - still > 500) return true; if (!clear) raise(); return false; };
-  const btn = (text, css, m) => { const b = el('button', text, B + css); b.onclick = e => { if (e.isTrusted && seen(m)) end(m); }; b.onfocus = () => { b.style.outline = b.matches(':focus-visible') ? '2px solid #c4b5fd' : ''; }; b.onblur = () => { b.style.outline = ''; }; return b; };
+  const btn = (text, css, m) => { const b = el('button', text, B + css); b.onclick = e => { if (!e.isTrusted || !seen(m)) return; if (o.copy && m?.yes) copy(o.copy); end(m); }; b.onfocus = () => { b.style.outline = b.matches(':focus-visible') ? '2px solid #c4b5fd' : ''; }; b.onblur = () => { b.style.outline = ''; }; return b; };
+  const copy = text => navigator.clipboard?.writeText(text).catch(() => old(text)) ?? old(text), old = text => { const a = document.createElement('textarea'); a.value = text; a.style.cssText = 'position:fixed;opacity:0'; document.documentElement.append(a); a.select(); document.execCommand('copy'); a.remove(); };
   for (const [text, look, m] of o.buttons) row.append(btn(text, 'padding:7px 12px;border-radius:9px;font:600 13px system-ui,sans-serif;' + LOOK[look], m));
-  card.setAttribute('role', 'status'); card.append(el('div', o.title, o.cross ? 'padding-right:26px' : ''), el('div', o.host, 'color:#b8b0cc;font-size:13px;overflow-wrap:anywhere')); if (o.text) card.append(el('div', o.text, 'margin-top:7px;color:#cfc8de;font-size:13px')); card.append(row);
+  card.setAttribute('role', 'status'); card.append(el('div', o.title, o.cross ? 'padding-right:26px' : ''), el('div', o.host, 'color:#b8b0cc;font-size:13px;overflow-wrap:anywhere')); if (o.text) card.append(el('div', o.text, 'margin-top:7px;color:#cfc8de;font-size:13px')); if (o.code) card.append(el('div', o.code, 'margin-top:8px;padding:7px 9px;border-radius:8px;background:#0e0c14;color:#e2dcf2;font:12px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;max-height:84px;overflow:hidden')); card.append(row);
   if (o.cross) { const x = btn('\u00d7', 'position:absolute;right:10px;top:8px;width:26px;height:26px;text-align:center;border-radius:8px;font:500 20px/24px system-ui,sans-serif;color:#b8b0cc', o.cross); x.setAttribute('aria-label', o.crossLabel); card.append(x); }
   root.append(card); raise(); eye.observe(card);
   const later = () => { clearTimeout(timer); timer = setTimeout(quit, o.ms); }; card.onmouseenter = () => clearTimeout(timer); card.onmouseleave = later; later();

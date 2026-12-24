@@ -53,7 +53,7 @@ const opts = (title, hint, ...rows) => h('.card.opts', h('h2', title), hint ? h(
 const pageBlock = () => [
   ...top('block'),
   opts(t.c_ads, '', group('ads', t.ads, t.adsH), opt(t.popupwin, t.popupwinH, toggle(cfg.popups && cfg.windows, t.popupwin, v => set({ popups: v, windows: v })))),
-  h('.card', h('h2', t.g_lang), h('p', t.g_langH), h('.chips', info.groups.filter(g => g.lang).map(g => h('button.chip', { type: 'button', 'aria-pressed': String(groupOn(g.id)), onclick: async () => { await set({ groups: { [g.id]: !groupOn(g.id) } }); draw(); } }, t['l_' + g.id])))),
+  h('.card', h('h2', t.g_lang), h('p', t.g_langH), h('.chips', h('button.chip', { type: 'button', 'aria-pressed': String(groupOn('ads')), disabled: true, title: t.l_enH }, t.l_en), info.groups.filter(g => g.lang).map(g => h('button.chip', { type: 'button', 'aria-pressed': String(groupOn(g.id)), onclick: async () => { await set({ groups: { [g.id]: !groupOn(g.id) } }); draw(); } }, t['l_' + g.id])))),
 ];
 const pageCalm = () => [
   ...top('calm'),
@@ -62,7 +62,7 @@ const pageCalm = () => [
 ];
 const pagePrivacy = () => [
   ...top('privacy'),
-  opts(t.c_safe, '', flip('grab', t.grab, t.grabH), flip('loc', t.loc, t.locH), group('malware', t.malware, t.malwareH)),
+  opts(t.c_safe, '', flip('grab', t.grab, t.grabH), flip('fake', t.fake, t.fakeS), flip('paste', t.paste, t.pasteH), flip('loc', t.loc, t.locH), group('malware', t.malware, t.malwareH)),
   opts(t.c_track, '', group('privacy', t.privacy, t.privacyH), group('params', t.params, t.paramsH), flip('links', t.links, t.linksH), flip('gpc', t.gpc, t.gpcH)),
   opts(t.c_more, t.c_moreH, flip('webrtc', t.webrtc, t.webrtcH), flip('thirdParty', t.third, t.thirdH)),
 ];
@@ -89,7 +89,7 @@ function pageSites() {
   const input = h('input', { type: 'text', placeholder: t.sitePh, 'aria-label': t.addSite, autocomplete: 'off', spellcheck: false });
   const add = async e => { e.preventDefault(); const x = cleanHost(input.value); if (!x || !x.includes('.')) { say('site', t.badSite, 'bad'); return; } delete notes.site; cfg = await send({ what: 'site', host: x, off: true }); draw(); document.querySelector('main input')?.focus(); };
   const lists = (title, all) => { const some = all.filter(([k]) => cfg[k].length); return some.length ? [h('h2.part', title), some.map(([k, n, x]) => h('.card', h('h2', n), h('p', x), h('.items', cfg[k].toSorted().map(d => h('.item', h('span', d), h('button.btn.bare', { type: 'button', onclick: async () => { await set({ [k]: cfg[k].filter(y => y !== d) }); draw(); } }, t.remove))))))] : []; };
-  const more = [...lists(t.c_allow, [['pops', t.popsT, t.popsTH], ['locYes', t.locYes, t.locYesH], ['locNo', t.locNo, t.locNoH], ['grabOk', t.grabOk, t.grabOkH], ['grabNo', t.grabNo, t.grabNoH]]), ...lists(t.c_page, [['soft', t.softT, t.softTH], ['dark', t.darkPage, t.darkT], ['unlock', t.unlock, t.unlockT]])];
+  const more = [...lists(t.c_allow, [['pops', t.popsT, t.popsTH], ['locYes', t.locYes, t.locYesH], ['locNo', t.locNo, t.locNoH], ['grabOk', t.grabOk, t.grabOkH], ['grabNo', t.grabNo, t.grabNoH], ['fakeOk', t.fakeOk, t.fakeOkH], ['pasteOk', t.pasteOk, t.pasteOkH]]), ...lists(t.c_page, [['soft', t.softT, t.softTH], ['dark', t.darkPage, t.darkT], ['unlock', t.unlock, t.unlockT]])];
   return [...top('sites'), h('.card', h('h2', t.sitesT), h('p', t.sitesH),
     cfg.off.length ? h('.items', cfg.off.toSorted().map(x => h('.item', h('span', x), h('button.btn.bare', { type: 'button', onclick: async () => { cfg = await send({ what: 'site', host: x, off: false }); draw(); } }, t.remove)))) : h('p.empty', t.sitesNone),
     h('form.form', { onsubmit: add }, input, h('button.btn', { type: 'submit' }, t.add)), msg('site')), ...(more.length ? more : [h('p.note', t.sitesMore)])];

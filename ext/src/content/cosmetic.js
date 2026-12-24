@@ -1,4 +1,5 @@
 // Hides what is left of ads, banners and pop-ups on a page.
+import { tell } from './tell.js';
 import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '../../lib/shared.js';
 (async () => {
   const host = location.hostname || hostOf(self.origin); if (!host || !document) return;
@@ -27,10 +28,10 @@ import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '.
   if (css.length) {
     const text = css.join('\n');
     try { const sheet = new CSSStyleSheet(); sheet.replaceSync(text); document.adoptedStyleSheets.push(sheet); } catch { }
-    chrome.runtime.sendMessage({ what: 'insertCSS', css: text }).catch(() => {});
+    tell({ what: 'insertCSS', css: text });
   }
   if (proc.length) {
-    await chrome.runtime.sendMessage({ what: 'procedural' }).catch(() => {});
+    await tell({ what: 'procedural' });
     if (self.ProceduralFiltererAPI) {
       const api = new self.ProceduralFiltererAPI();
       const easy = proc.filter(p => p.cssable), hard = proc.filter(p => !p.cssable);
@@ -64,7 +65,7 @@ import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '.
   const send = async () => {
     timer = undefined; if (stop || busy) return; settle(); if (!fresh.length && !first) return;
     busy = true; const keys = fresh; fresh = [];
-    const r = await chrome.runtime.sendMessage({ what: 'generic', host, first, keys, except: [...except] }).catch(() => null);
+    const r = await tell({ what: 'generic', host, first, keys, except: [...except] });
     first = false; busy = false;
     if (r?.stop || !chrome.runtime?.id) { stop = true; mo.disconnect(); return; }
     if (fresh.length) plan();

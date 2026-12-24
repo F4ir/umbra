@@ -9,6 +9,10 @@ import { answer, askPlace } from './where.js';
 import { consent, isConsent, refused } from './consent.js';
 import { checkYoutube, fine, trouble, ytState } from './youtube.js';
 import { cleanLink } from '../../lib/clean.js';
+import { fake } from '../../lib/fake.js';
+import { watchFake } from './fake.js';
+import { openLink, whereTo } from './linkcheck.js';
+import { pasteAsk, pasted } from './paste.js';
 import { checkSelf } from './self.js';
 import { checkVersion, news, watchVersion } from './version.js';
 import { addList, afterInstall, removeList, saveFilters, takeJob, update } from './updates.js';
@@ -28,6 +32,7 @@ async function menus() {
   const m = (id, title, o = {}) => api.contextMenus.create({ id, title, documentUrlPatterns: ['http://*/*', 'https://*/*'], ...o }, () => void chrome.runtime.lastError);
   const c = await getCfg(), nl = isNl(c);
   m('pick', nl ? 'Verberg dit met Umbra' : 'Hide this with Umbra', { contexts: ['all'] });
+  m('where', nl ? 'Waar gaat deze link heen?' : 'Where does this link go?', { contexts: ['link'], targetUrlPatterns: ['http://*/*', 'https://*/*'] });
   m('copy', nl ? 'Kopieer schone link' : 'Copy clean link', { contexts: ['page', 'link', 'image', 'video'] });
 }
 // Copies in the page itself, that needs no extra permission.
@@ -42,10 +47,10 @@ async function toggleSite(host, off) {
   await applyAll();
 }
 
-watch(); watchPopups(); watchOnce(); watchVersion();
+watch(); watchPopups(); watchOnce(); watchFake(); watchVersion();
 api.webNavigation.onCommitted.addListener(runScripts);
 api.alarms.onAlarm.addListener(a => { if (PRIVATE) return; if (a.name === 'resume') applyAll(); if (a.name === 'update') update().catch(() => {}); if (a.name === 'yt') checkYoutube().catch(() => {}); if (a.name === 'self') checkSelf(); if (a.name === 'version') checkVersion().catch(() => {}); });
-api.contextMenus.onClicked.addListener((i, t) => { if (t && i.menuItemId === 'pick') pick(t.id); if (t && i.menuItemId === 'copy') copyLink(t.id, i.linkUrl ?? i.pageUrl ?? t.url); });
+api.contextMenus.onClicked.addListener((i, t) => { if (t && i.menuItemId === 'pick') pick(t.id); if (t && i.menuItemId === 'copy') copyLink(t.id, i.linkUrl ?? i.pageUrl ?? t.url); if (t && i.menuItemId === 'where' && i.linkUrl) whereTo(t, i.linkUrl).catch(() => {}); });
 api.commands.onCommand.addListener(async (cmd, t) => { t ??= (await api.tabs.query({ active: true, lastFocusedWindow: true }))[0]; if (!t) return; if (cmd === 'pick') pick(t.id); else { await toggleSite(hostOf(t.url)); api.tabs.reload(t.id); } });
 
 const setup = async () => { await afterInstall(); await loadCosmetic(); await applyAll(); await menus(); };
@@ -92,8 +97,8 @@ const page = {
   async warned(m) { count(m.ad ? 'p' : 'm'); },
   // keep: the link or site you ticked "remember this" for. An IP grabber only gets your address after your yes.
   // Remembering writes all rules again. You do not have to wait for that.
-  async chosen(m, s) { if (!await chosen(m.host, s.tab.id)) return false; await allowOnce(m.host, s.tab.id, m.origin, true); return true; },
-  async anyway(m, s) { await allowOnce(m.host, s.tab.id, m.keep ? '' : m.origin, m.ad); if (m.keep) remember(m.keep, true).catch(() => {}); },
+  async chosen(m, s) { if (fake(m.host) || !await chosen(m.host, s.tab.id)) return false; await allowOnce(m.host, s.tab.id, m.origin, true); return true; },
+  async anyway(m, s) { await allowOnce(m.host, s.tab.id, m.keep ? '' : m.origin, m.ad); if (m.keep && m.fake) await change(c => { if (!c.fakeOk.includes(m.keep)) c.fakeOk.push(m.keep); }); else if (m.keep) remember(m.keep, true).catch(() => {}); },
   async refuse(m) { await remember(m.keep, false); },
 };
 // Messages from a web page's scripts: only these, and only about the page itself.
@@ -109,6 +114,7 @@ const content = {
   place: (m, s) => askPlace(s),
   async where(m, s) { await answer(m, s); },
   async adskip() { count('y'); },
+  paste: pasteAsk, pasted, openLink, async closed() {},
   async segments(m) {
     const c = await getCfg(); if (!isOn(c) || !c.yt.sponsor || !c.yt.cats.length || !/^[0-9a-f]{4}$/.test(m.prefix)) return [];
     const r = await fetch(`https://sponsor.ajay.app/api/skipSegments/${m.prefix}?categories=${encodeURIComponent(JSON.stringify(c.yt.cats))}&actionTypes=${encodeURIComponent('["skip"]')}`, { credentials: 'omit' }).catch(() => null);

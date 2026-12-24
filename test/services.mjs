@@ -1,6 +1,6 @@
-// Do the services in ext/src/ui/unmask.js keep your address to themselves? Run this when one is added. node test/services.mjs [name]
+// Do the services in ext/lib/unmask.js keep your address to themselves? Run this when one is added. node test/services.mjs [name]
 // Each one opens a page that writes down everything it is told about its visitor. Two different pages, so one that is down does not matter.
-import { SERVICES, behind, unmask } from '../ext/src/ui/unmask.js';
+import { SERVICES, behind, unmask } from '../ext/lib/unmask.js';
 const J = (u, o = {}) => fetch(u, { ...o, signal: AbortSignal.timeout(25000) }), sleep = ms => new Promise(r => setTimeout(r, ms)), only = process.argv[2];
 // Your browser name and language should not be passed on either.
 const MARK = 'umbra-mark', ask = async u => { const r = await J(u, { headers: { 'user-agent': MARK, 'accept-language': MARK } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };

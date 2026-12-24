@@ -9,5 +9,6 @@ const p = await b.tab(); await p.go('https://www.theguardian.com/international')
 const m = await b.tab(); await size(m, 372, 560); await m.go(`chrome-extension://${b.id}/popup.html?tab=${id}`); await sleep(1800); await m.shot(out + 'menu.png');
 const q = await b.tab(); await size(q, 1240, 860); for (const x of ['home', 'privacy', 'yt']) { await q.go('about:blank'); await q.go(`chrome-extension://${b.id}/options.html#${x}`); await sleep(1500); await q.shot(out + x + '.png'); }
 await q.go('about:blank'); await q.go(`chrome-extension://${b.id}/blocked.html?ip#https://grabify.link/ABC123`); await sleep(1000); await q.shot(out + 'grabber.png');
+await q.go('about:blank'); await q.go(`chrome-extension://${b.id}/blocked.html?fake#https://dlscord.com/login`); await sleep(1000); await q.shot(out + 'fake.png');
 // The start page, with a made-up folder instead of the one on this computer.
 await size(q, 760, 800); await q.go(pathToFileURL(path.join(path.resolve(process.argv[2] ?? 'out/umbra-chrome'), 'start-here.html')).href); await sleep(900); await q.js(`(()=>{document.querySelector('.card.new')?.remove();[...document.querySelectorAll('.cmd')].at(-1).textContent='C:\\\\Users\\\\you\\\\Documents\\\\Umbra'})()`); await q.shot(out + 'start.png'); await b.stop(); process.exit(0);

@@ -1,7 +1,7 @@
 // Where does an IP grabber send you? Another service opens the link, so the grabber sees that service and not you.
 // Only services that do not pass on your address: test/services.mjs checks that. Always a plain GET: with a POST the browser adds the number of your Umbra. When one is down, busy or gone, the next one takes over.
-import { hostOf, noWww, site } from '../../lib/shared.js';
-import { HOME } from '../../lib/grab.js';
+import { hostOf, noWww, site } from './shared.js';
+import { HOME } from './grab.js';
 const E = encodeURIComponent, WAIT = 4000, LIMIT = 15000;
 const same = (a, b) => noWww(hostOf(a)) === noWww(hostOf(b));
 // Each one gives the address where the link ends, or throws when it cannot tell. "page": also sees a page that sends you on, "script": also with a script.
