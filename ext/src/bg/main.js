@@ -1,6 +1,6 @@
 import { api, hostOf, inList, isNl, isOn, noWww, withDefaults, PRIVATE } from '../../lib/shared.js';
 import { change, data, getCfg, onCfg } from './state.js';
-import { allowOnce, applyRules, forget, tidy, watchOnce } from './rules.js';
+import { allowOnce, applyRules, chosen, forget, tidy, watchOnce } from './rules.js';
 import { applyPrivacy, applyScripts } from './scripts.js';
 import { forgetHide, generic, insert, loadCosmetic, procedural, runScripts } from './hide.js';
 import { count, flush, icons, tab, watch } from './tabs.js';
@@ -92,7 +92,8 @@ const page = {
   async warned(m) { count(m.ad ? 'p' : 'm'); },
   // keep: the link or site you ticked "remember this" for. An IP grabber only gets your address after your yes.
   // Remembering writes all rules again. You do not have to wait for that.
-  async anyway(m, s) { await allowOnce(m.host, s.tab.id, m.keep ? '' : m.origin); if (m.keep) remember(m.keep, true).catch(() => {}); },
+  async chosen(m, s) { if (!await chosen(m.host, s.tab.id)) return false; await allowOnce(m.host, s.tab.id, m.origin, true); return true; },
+  async anyway(m, s) { await allowOnce(m.host, s.tab.id, m.keep ? '' : m.origin, m.ad); if (m.keep) remember(m.keep, true).catch(() => {}); },
   async refuse(m) { await remember(m.keep, false); },
 };
 // Messages from a web page's scripts: only these, and only about the page itself.

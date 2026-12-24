@@ -25,7 +25,7 @@ Most ad blockers keep their best parts for a paid version, or let some ads throu
 - Ads, trackers and dangerous sites, with the same filter lists uBlock Origin uses.
 - Cookie notices: Umbra clicks "reject" for you.
 - Pop-ups and windows a site opens by itself. Links you click, signing in and paying keep working.
-- Redirects to ad sites, also through a detour.
+- Redirects to ad sites, also through a detour. Do you go to such a site yourself? Then it just opens.
 - Sites hardly notice there is a blocker, so you rarely get asked to turn it off.
 
 **IP grabbers**
@@ -177,6 +177,7 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | `test/asks.mjs` | How often does it ask on real sites? |
 | `test/strict.mjs` | Do the right windows close, and do the others open? |
 | `test/redirect.mjs` | Are redirects to ads stopped? |
+| `test/chosen.mjs` | Does a site on the ad list just open when you go there yourself? |
 | `test/bait.mjs` | Can a site tell there is an ad blocker? |
 | `test/fill.mjs` | Do real ads still go when an empty bait box is left alone? |
 | `test/sound.mjs` | Are the volume and speed really what the menu says? |

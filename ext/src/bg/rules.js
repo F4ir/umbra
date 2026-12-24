@@ -3,6 +3,7 @@ import { api, hostOf, isOn, PRIVATE } from '../../lib/shared.js';
 import { GRAB_NAME, hidden, HOME, maybe, SPY } from '../../lib/grab.js';
 import { ASK, PLACES } from '../../lib/where.js';
 import { data, getCfg, groupOn, serial } from './state.js';
+const SEARCH = [...'com nl be de fr es it pl pt co.uk com.tr at ch'.split(' ').map(x => 'google.' + x), 'bing.com', 'duckduckgo.com', 'startpage.com', 'ecosia.org', 'qwant.com', 'search.brave.com', 'search.yahoo.com'];
 const dnr = api.declarativeNetRequest;
 // REST: everything but the page itself. Not a list of kinds: every browser has its own, and one that is missing would slip through.
 const TOP = 2000000, REST = { excludedResourceTypes: ['main_frame'] };
@@ -50,7 +51,10 @@ export const applyRules = serial(async () => {
     // The tab itself is sent to an advertising network, directly or through a detour. Not the "privacy" group: shops use those links.
     if (c.popups) {
       const live = Object.entries(popup).filter(([g]) => want.has(g) && g !== 'privacy' && g !== 'malware').map(([, v]) => v), pass = live.flatMap(v => v.allow), from = [...c.off, ...c.soft], ads = [...new Set(live.flatMap(v => v.block))];
-      if (ads.length) add({ priority: 90, action: { type: 'redirect', redirect: { regexSubstitution: chrome.runtime.getURL('blocked.html') + '?ad#\\0' } }, condition: { regexFilter: '^https?://.*', requestDomains: ads, ...(pass.length || sites.length ? { excludedRequestDomains: [...pass, ...sites] } : {}), ...(from.length ? { excludedInitiatorDomains: from } : {}), resourceTypes: ['main_frame'] } });
+      if (ads.length) add({ priority: 90, action: { type: 'redirect', redirect: { regexSubstitution: chrome.runtime.getURL('blocked.html') + '?ad#\\0' } }, condition: { regexFilter: '^https?://.*', requestDomains: ads, ...(pass.length || sites.length ? { excludedRequestDomains: [...pass, ...sites] } : {}), ...(from.length ? { excludedInitiatorDomains: from } : {}), ...(FIREFOX ? {} : { domainType: 'thirdParty' }), resourceTypes: ['main_frame'] } });
+      if (sites.length) add({ priority: 60, action: { type: 'allow' }, condition: { requestDomains: sites, initiatorDomains: sites, ...REST } });
+      // A search result you click is your own choice too. With a question mark in the address it may be an ad between the results.
+      if (ads.length) add({ priority: 91, action: { type: 'allow' }, condition: { regexFilter: '^https?://[^/?#]+/[^?]*$', requestDomains: ads, initiatorDomains: SEARCH, excludedInitiatorDomains: ['mail.google.com', 'docs.google.com', 'sites.google.com', 'groups.google.com', 'drive.google.com'], resourceTypes: ['main_frame'] } });
     }
     const extra = [...Object.entries(regex).filter(([g]) => want.has(g)).flatMap(([, r]) => r), ...(dyn?.parts ?? []).filter(p => partOn(c, want, p)).flatMap(p => p.kind === 'custom' ? p.rules.map(r => ({ ...r, priority: (r.priority ?? 1) + 100 })) : p.rules)];
     const safe = r => r.action.type === 'block' || r.action.type === 'allow' || r.action.type === 'allowAllRequests';
@@ -76,6 +80,15 @@ export const applyRules = serial(async () => {
 });
 export const partOn = (c, want, p) => p.kind === 'custom' || (p.kind === 'list' ? c.lists.some(l => l.url === p.url && l.on) : want.has(p.id));
 
+// Many companies and shops are on the ad list because other sites send you there. If you go there yourself, by typing it, with a bookmark or by loading it again, then it is just a site. The browser tells how a tab got somewhere, a page cannot fake that.
+const trip = new Map(), SELF = ['typed', 'auto_bookmark', 'generated', 'keyword', 'reload'];
+export async function chosen(host, tab) {
+  let x; for (let i = 0; i < 12 && !(x = trip.get(tab))?.to?.startsWith(chrome.runtime.getURL('blocked.html')); i++) { x = null; await new Promise(y => setTimeout(y, 25)); }
+  if (!x || !host || hostOf(x.from) !== host || x.how.includes('client_redirect')) return false;
+  const { picked = [] } = await api.storage.session.get('picked'); if (!SELF.includes(x.type) && !(x.how.includes('forward_back') && picked.includes(host))) return false;
+  if (!picked.includes(host)) await api.storage.session.set({ picked: [...picked, host].slice(-100) }); return true;
+}
+
 // "Allow" or "Open anyway" on the warning page: this once, in this tab. As soon as the tab is somewhere else, the warning is back.
 const ofTab = async tab => (await dnr.getSessionRules()).filter(r => r.condition.tabIds?.includes(tab));
 const drop = async rules => { if (rules.length) { await dnr.updateSessionRules({ removeRuleIds: rules.map(r => r.id) }); await tidy(rules.map(r => r.condition.requestDomains[0])); } };
@@ -85,12 +98,16 @@ export const forget = async origins => { const hosts = [...new Set(origins.map(h
 export const tidy = hosts => PRIVATE ? undefined : once(async old => { const go = hosts ? old.filter(x => hosts.includes(hostOf(x))) : old; if (!go.length) return; await forget(go); return old.filter(x => !go.includes(x)); });
 // One at a time, otherwise two answers at the same moment take the same number.
 let line = Promise.resolve(); const forNow = make => line = line.catch(() => {}).then(async () => { const n = Math.max(0, ...(await dnr.getSessionRules()).map(r => r.id)); await dnr.updateSessionRules({ addRules: make.map((r, i) => ({ id: n + 1 + i, ...r })) }); });
-export async function allowOnce(host, tab, origin) {
-  await drop(await ofTab(tab)); if (!PRIVATE && hostOf(origin)) await once(old => [...new Set([...old, origin])].slice(-200)); await forNow([{ priority: TOP, action: { type: 'allow' }, condition: { requestDomains: [host], tabIds: [tab], resourceTypes: ['main_frame'] } }]);
+export async function allowOnce(host, tab, origin, ad) {
+  await drop(await ofTab(tab)); if (!PRIVATE && hostOf(origin)) await once(old => [...new Set([...old, origin])].slice(-200)); await forNow([{ priority: TOP, action: { type: 'allow' }, condition: { requestDomains: [host], tabIds: [tab], resourceTypes: ['main_frame'] } },
+    // A site on the ad list also needs its own pictures and style. Above the lists, below unsafe sites and grabbers.
+    ...(ad ? [{ priority: 60, action: { type: 'allow' }, condition: { requestDomains: [host], initiatorDomains: [host], tabIds: [tab], ...REST } }] : [])]);
 }
 // A yes in a private window: until the browser closes, and written down nowhere.
 export const lookupForNow = host => forNow(ASK.map(what => ({ priority: 112, action: { type: 'allow' }, condition: { ...what, initiatorDomains: [host], ...REST } })));
 export function watchOnce() {
+  api.webNavigation.onBeforeNavigate.addListener(d => { if (d.frameId === 0) trip.set(d.tabId, { from: d.url }); });
+  api.webNavigation.onCommitted.addListener(d => { if (d.frameId) return; const x = trip.get(d.tabId); trip.set(d.tabId, { from: x && !x.to ? x.from : d.url, to: d.url, type: d.transitionType, how: d.transitionQualifiers ?? [] }); });
   api.webNavigation.onCommitted.addListener(async d => { if (d.frameId === 0) await drop((await ofTab(d.tabId)).filter(r => r.condition.requestDomains[0] !== hostOf(d.url))); });
-  api.tabs.onRemoved.addListener(async id => drop(await ofTab(id)));
+  api.tabs.onRemoved.addListener(async id => { trip.delete(id); drop(await ofTab(id)); });
 }

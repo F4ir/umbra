@@ -95,7 +95,8 @@ function cosmetic(res) {
   }
   const skip = new Set((res.genericCosmeticExceptions ?? []).map(e => e.selector));
   for (const [sel, d] of res.specificCosmetic ?? []) {
-    if (d.rejected) continue;
+    // Some lists hide the whole page of an advertising company. A blank page helps nobody: Umbra warns when a site sends you there.
+    if (d.rejected || /^(html|body|:root|\*)$/i.test(sel.trim())) continue;
     for (const h of d.matches ?? []) add(h, sel);
     for (const h of d.excludeMatches ?? []) add(h, '!' + sel);
   }
