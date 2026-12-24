@@ -1,6 +1,6 @@
 // A site wants to know where you are. It gets nothing until you say yes.
 import { api, hostOf, inList, isNl, isOn, noWww } from '../../lib/shared.js';
-import { HOOK, isPlace, LOOKUP } from '../../lib/where.js';
+import { isPlace, kindOf } from '../../lib/where.js';
 import { applyRules, lookupForNow } from './rules.js';
 import { applyScripts } from './scripts.js';
 import { change, getCfg } from './state.js';
@@ -35,9 +35,8 @@ export async function askPlace(s) {
   const mine = s.tab.incognito ? (await secret())[host] : undefined; if (mine !== undefined) return { go: mine };
   return { go: !inList(host, c.locNo) && await ask(s.tab, host, 'geo', c) };
 }
-const hook = new RegExp(HOOK);
 export async function stopped(d) {
-  const kind = hook.test(d.url) ? 'hook' : inList(hostOf(d.url), LOOKUP) ? 'ip' : ''; if (!kind || d.tabId < 0) return;
+  const kind = kindOf(d.url, hostOf(d.url)); if (!kind || d.tabId < 0) return;
   const c = await getCfg(), tab = await api.tabs.get(d.tabId).catch(() => null), url = tab?.url ?? '', host = noWww(hostOf(url));
   if (!tab || open(c, url, host) || inList(host, c.locNo) || Date.now() - (quiet.get(host) ?? 0) < 6e5) return;
   if (tab.incognito && (await secret())[host] !== undefined) return;

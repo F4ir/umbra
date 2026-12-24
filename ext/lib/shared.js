@@ -29,7 +29,7 @@ const defaults = {
 };
 // Everything that goes into or comes out of the storage passes here. A damaged backup or a strange name must never stop the rest from working.
 const HOST = /^(?=.{1,253}$)([a-z0-9_-]{1,63}\.)*[a-z0-9_-]{1,63}$|^\[[0-9a-f:]{2,45}\]$/, okHost = h => typeof h === 'string' && HOST.test(h);
-const okLink = x => typeof x === 'string' && x.length < 2000 && okHost(x.split('/')[0]) && /^[\x21-\x7e]+$/.test(x);
+const okLink = x => typeof x === 'string' && x.length < 2000 && okHost(x.split('/')[0].replace(/:\d{1,5}$/, '')) && /^[\x21-\x7e]+$/.test(x);
 const list = (v, ok) => Array.isArray(v) ? [...new Set(v)].filter(ok) : [], isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), text = v => typeof v === 'string';
 const same = (d, v) => { const o = { ...d }; if (isObj(v)) for (const k in d) if (typeof v[k] === typeof d[k] && Array.isArray(v[k]) === Array.isArray(d[k])) o[k] = v[k]; return o; };
 const CHECK = {

@@ -33,6 +33,7 @@ Most ad blockers keep their best parts for a paid version, or let some ads throu
 - Also works through short links, and for hidden pictures on other pages.
 - Not sure? Then Umbra says so. Links to visitor-logging services, tunnels to somebody's own computer, bare IP addresses and links that look like a grabber get a warning first.
 - It only sees your IP address after you choose Allow. With Do not allow you still get where the link goes: another service opens the link for you, so the grabber sees that service and not you. Umbra knows four of them (unshorten.me, redirectcheck.org, domainee.dev and microlink.io). If one is down or too busy, it tries the next. The service that helps you does get to see the link.
+- If it does not work, you get a clear page that says so and why: no service answers, you have no internet, the link does not go anywhere else, or it is a download. The grabber still has not seen your IP address, and nothing opens until you choose.
 - You can let Umbra remember your choice for a link and change it under Sites in the settings.
 - A site cannot trick you into Allow by making you click fast: Allow only works after a quiet moment.
 
@@ -156,6 +157,11 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | `test/memory.mjs` | Does it hold on to memory or to pages you closed? |
 | `test/sneak.mjs` | 60 ways a page can contact an IP grabber behind your back: are they all stopped? |
 | `test/warning.mjs` | Can fast clicking or a strange address fool the warning page? |
+| `test/stuck.mjs` | Does Umbra say it clearly when Do not allow does not work out, and can you always go on? |
+| `test/links.mjs` | Can a grabber dress up its link so that the warning stays away? |
+| `test/detour.mjs` | And through a detour, such as another site or a site where Umbra is off? |
+| `test/lookup.mjs` | Can a page look up your IP address or send it to somebody's chat? |
+| `test/chaos.mjs` | Does it keep protecting you while everything changes at the same time? |
 | `test/private.mjs` | Is anything from a private window saved? |
 | `test/settings.mjs` | Does every switch in the settings work, and is nothing in there twice? |
 | `test/version.mjs` | Does Umbra say once that there is a new version? |

@@ -5,13 +5,15 @@ export const GRAB = 'https://gist.githubusercontent.com/JonasLong/82e98e4072ba59
 // Someone else keeps that list, so it can never stop a well-known company, and never a whole ending like "com".
 export const readGrab = text => [...new Set(text.toLowerCase().split(/\r?\n/).map(l => l.trim()).filter(l => /^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/.test(l) && !company(l)))].slice(0, 1000);
 // Unknown ones that say what they are in their name. Not "clipgrab" or "iplogistics".
-export const GRAB_NAME = '^https?://([^/?#]*[.-])?(grabify|ip-?(logger|grabber|graber|grab|snatcher|stealer|puller|catcher)s?[0-9]*[.-]|iplogs?\\.)[^/?#]*';
+export const GRAB_NAME = '^https?://([^/?#]*[.@-])?(grabify|ip-?(logger|grabber|graber|grab|snatcher|stealer|puller|catcher)s?[0-9]*[.-]|iplogs?\\.)[^/?#]*';
 
+// A link can have a name in front: http://nice-site.nl@address/. The browser goes to the address behind the @.
+const AS = '^https?://([^/?#@]*@)?';
 // Not certain, but suspicious. Umbra stops these too and says that it is not sure.
 // Services that show who opened a link. Also stopped as a hidden picture on another site.
-export const SPY = 'webhook.site webhook.cool requestcatcher.com requestbin.com requestbin.net pipedream.net beeceptor.com hookb.in canarytokens.com canarytokens.org canarytokens.net interact.sh oast.pro oast.live oast.site oast.online oast.fun oast.me burpcollaborator.net oastify.com'.split(' ');
-// A site that runs on somebody's own computer.
-const TUNNEL = 'ngrok.io ngrok.app ngrok.dev ngrok-free.app ngrok-free.dev trycloudflare.com serveo.net loca.lt localhost.run lhr.life lhr.rocks pinggy.link pinggy.online pagekite.me tunnelmole.net localtunnel.me'.split(' ');
+export const SPY = 'webhook.site webhook.cool webhook-test.com postb.in rbaskets.in requestcatcher.com requestbin.com requestbin.net pipedream.net beeceptor.com hookb.in canarytokens.com canarytokens.org canarytokens.net interact.sh oast.pro oast.live oast.site oast.online oast.fun oast.me burpcollaborator.net oastify.com'.split(' ');
+// A site that runs on somebody's own computer, or an address that only hides a bare IP address.
+const TUNNEL = 'devtunnels.ms zrok.io bore.pub tunnelto.dev nip.io sslip.io duckdns.org ddns.net hopto.org zapto.org ngrok.io ngrok.app ngrok.dev ngrok-free.app ngrok-free.dev trycloudflare.com serveo.net loca.lt localhost.run lhr.life lhr.rocks pinggy.link pinggy.online pagekite.me tunnelmole.net localtunnel.me'.split(' ');
 // Cheap endings that Grabify and others hand out.
 const CHEAP = 'pics icu quest monster lol mom boats yachts beauty hair fun best click site online space store top club life shop bar cloud xyz wiki tattoo guru photo cfd sbs cyou rest skin makeup autos homes'.split(' ');
 export const maybe = page => {
@@ -19,13 +21,13 @@ export const maybe = page => {
   return [
     { action: to('spy'), condition: { regexFilter: any, requestDomains: SPY, resourceTypes: main } },
     { action: to('tunnel'), condition: { regexFilter: any, requestDomains: TUNNEL, resourceTypes: main } },
-    { action: to('ip'), condition: { regexFilter: '^https?://[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}[:/].*', resourceTypes: main } },
-    { action: to('ip'), condition: { regexFilter: '^https?://\\[(::ffff:|64:ff9b:|[23][0-9a-f]{0,3}:).*', resourceTypes: main } },
+    { action: to('ip'), condition: { regexFilter: AS + '[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}[:/].*', resourceTypes: main } },
+    { action: to('ip'), condition: { regexFilter: AS + '\\[(::ffff:|64:ff9b:|[23][0-9a-f]{0,3}:).*', resourceTypes: main } },
     // The code these services make: a few capitals and digits.
-    { action: to('look'), condition: { regexFilter: '^https?://[^/?#]+/[A-Z0-9]{5,8}/?$', isUrlFilterCaseSensitive: true, requestDomains: CHEAP, resourceTypes: main } },
+    { action: to('look'), condition: { regexFilter: '^https?://[^/?#]+/[A-Z0-9]{5,8}/?([?].*)?$', isUrlFilterCaseSensitive: true, requestDomains: CHEAP, resourceTypes: main } },
     // A well-known name on a cheap ending, like imgur.pics.
-    { action: to('look'), condition: { regexFilter: '^https?://(www\\.)?(discord|imgur|gyazo|prnt|steam|roblox|youtube|snapchat|instagram|tiktok|whatsapp)[a-z0-9.-]*/.*', requestDomains: CHEAP, resourceTypes: main } },
+    { action: to('look'), condition: { regexFilter: '^https?://([^/?#]*[.@])?(discord|imgur|gyazo|prnt|steam|roblox|youtube|snapchat|instagram|tiktok|whatsapp)[a-z0-9.-]*/.*', requestDomains: CHEAP, resourceTypes: main } },
   ];
 };
 // Your own network is never suspicious.
-export const HOME = '^https?://(10|127|192\\.168|169\\.254|172\\.(1[6-9]|2[0-9]|3[01])|100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\\.[0-9.]+[:/]';
+export const HOME = '^https?://(10|127|192\\.168|169\\.254|172\\.(1[6-9]|2[0-9]|3[01])|100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\\.[0-9.]+(:[0-9]+)?/';
