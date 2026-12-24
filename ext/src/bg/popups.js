@@ -68,6 +68,7 @@ async function guess(t) {
   if (hostOf(url)) check(t.id, url);
 }
 export function watchPopups() {
+  api.tabs.onRemoved.addListener(id => { api.storage.session.remove('pop' + id).catch(() => {}); });
   api.tabs.onCreated.addListener(t => { setTimeout(guess, 60, t); });
   api.webNavigation.onCreatedNavigationTarget.addListener(d => {
     const from = { opener: d.sourceTabId, first: hostOf(d.url) ? d.url : undefined }; born.set(d.tabId, from);

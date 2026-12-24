@@ -5,6 +5,8 @@ export const data = f => cache[f] ??= file(f).catch(e => { delete cache[f]; thro
 
 let cfgP;
 export const getCfg = () => cfgP ??= api.storage.local.get('cfg').then(r => withDefaults(r.cfg));
+// Changed by the other copy (normal or private window): read it again.
+export const onCfg = fn => api.storage.onChanged.addListener((x, area) => { if (area !== 'local' || !(x.cfg || x.dyn)) return; if (x.cfg) cfgP = undefined; fn(); });
 let chainP = Promise.resolve();
 // Changes run one after another, so two quick clicks never overwrite each other.
 export function change(fn) {

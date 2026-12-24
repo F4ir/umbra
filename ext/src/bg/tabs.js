@@ -1,14 +1,14 @@
 // Watches what a page asks for: which companies are there, what was blocked. Nothing leaves the browser.
-import { api, day, hostOf, inList, isOn, site } from '../../lib/shared.js';
+import { api, day, hostOf, inList, isOn, PRIVATE, site } from '../../lib/shared.js';
 import { company } from '../../lib/companies.js';
 import { getCfg } from './state.js';
 import { stopped } from './where.js';
 
 const tabs = new Map(); let ready;
-const own = chrome.runtime.getURL(''), MOST = 300;
-const restore = () => ready ??= api.storage.session.get('tabs').then(r => { for (const [id, t] of r.tabs ?? []) if (!tabs.has(id)) tabs.set(id, t); }).catch(() => {});
+const own = chrome.runtime.getURL(''), MOST = 300, KEEP = PRIVATE ? 'tabsPrivate' : 'tabs';
+const restore = () => ready ??= api.storage.session.get(KEEP).then(r => { for (const [id, t] of r[KEEP] ?? []) if (!tabs.has(id)) tabs.set(id, t); }).catch(() => {});
 let saveT;
-const save = () => { saveT ??= setTimeout(async () => { saveT = undefined; await restore(); api.storage.session.set({ tabs: [...tabs] }).catch(() => {}); }, 800); };
+const save = () => { saveT ??= setTimeout(async () => { saveT = undefined; await restore(); api.storage.session.set({ [KEEP]: [...tabs] }).catch(() => {}); }, 800); };
 const blank = url => ({ url, host: hostOf(url), blocked: 0, who: {}, cookie: 0, popups: 0, skipped: 0 });
 // From a private window only the number is kept, never a name.
 const fresh = (id, url) => { const t = blank(url); t.priv = tabs.get(id)?.priv; tabs.set(id, t); if (t.priv === undefined) api.tabs.get(id).then(x => { t.priv = x.incognito === true; }, () => {}); };

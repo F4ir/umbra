@@ -47,7 +47,7 @@ await send({ what: 'toggleList', url: 'http://lists.example/list.txt', on: false
 // unsafe site
 const bh = await b.sw.evaluate(async () => (await (await fetch(chrome.runtime.getURL('data/hosts.txt'))).text()).split('\n').find(h => /^[a-z]+\.[a-z]+$/.test(h)));
 const w = await b.ctx.newPage(); await w.goto('http://' + bh + '/').catch(() => {}); await sleep(600); t('warning page', w.url().includes('blocked.html'), w.url()); t('warning names the site', (await w.innerText('body')).includes(bh));
-await w.getByText('Toch openen').click(); await sleep(1200); t('open anyway', w.url() === 'http://' + bh + '/', w.url()); await w.close();
+await sleep(900); await w.getByText('Toch openen').click(); await sleep(1200); t('open anyway', w.url() === 'http://' + bh + '/', w.url()); await w.close();
 // popups
 const ad = await b.sw.evaluate(async () => (await (await fetch(chrome.runtime.getURL('data/net.json'))).json()).popup.ads.block.find(h => /^[a-z]+\.com$/.test(h)));
 await p.bringToFront(); let n = b.ctx.pages().length; await p.evaluate(u => { const a = document.createElement('button'); a.id = 'pp'; a.textContent = 'x'; a.style.cssText = 'position:fixed;top:0;left:0;z-index:9'; a.onclick = () => { window.open(a.dataset.n ? 'http://other.example/' : u); a.dataset.n = 1; }; document.body.append(a); }, `http://${ad}/x`); p.mouse.click(8, 8).catch(() => {}); await sleep(1500);

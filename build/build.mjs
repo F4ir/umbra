@@ -145,7 +145,7 @@ async function make(target) {
   m.web_accessible_resources = [{ resources: [...resources].sort(), matches: ['<all_urls>'], ...(firefox ? {} : { use_dynamic_url: true }) }, { resources: ['blocked.html'], matches: ['<all_urls>'] }];
   if (firefox) {
     m.background = { scripts: ['bg.js'], type: 'module' };
-    delete m.minimum_chrome_version;
+    delete m.minimum_chrome_version; delete m.incognito; // Firefox shows its pages there anyway
     m.permissions = m.permissions.filter(p => p !== 'offscreen');
     m.browser_specific_settings = { gecko: { id: 'umbra@f4ir', strict_min_version: '128.0' } };
   }

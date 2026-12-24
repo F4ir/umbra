@@ -20,6 +20,7 @@ export const maybe = page => {
     { action: to('spy'), condition: { regexFilter: any, requestDomains: SPY, resourceTypes: main } },
     { action: to('tunnel'), condition: { regexFilter: any, requestDomains: TUNNEL, resourceTypes: main } },
     { action: to('ip'), condition: { regexFilter: '^https?://[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}\\.[0-9]{1,3}[:/].*', resourceTypes: main } },
+    { action: to('ip'), condition: { regexFilter: '^https?://\\[(::ffff:|64:ff9b:|[23][0-9a-f]{0,3}:).*', resourceTypes: main } },
     // The code these services make: a few capitals and digits.
     { action: to('look'), condition: { regexFilter: '^https?://[^/?#]+/[A-Z0-9]{5,8}/?$', isUrlFilterCaseSensitive: true, requestDomains: CHEAP, resourceTypes: main } },
     // A well-known name on a cheap ending, like imgur.pics.

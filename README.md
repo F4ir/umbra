@@ -32,8 +32,12 @@ Most ad blockers keep their best parts for a paid version, or let some ads throu
 - Someone sends you a link, you click it, and they have your IP address. Umbra stops links like Grabify and IPLogger before your browser connects to them.
 - Also works through short links, and for hidden pictures on other pages.
 - Not sure? Then Umbra says so. Links to visitor-logging services, tunnels to somebody's own computer, bare IP addresses and links that look like a grabber get a warning first.
-- It only sees your IP address after you choose Allow. With Do not allow you still get where the link goes: unshorten.me or microlink.io opens the link for you, so the grabber sees them and not you. Those services do get to see the link.
+- It only sees your IP address after you choose Allow. With Do not allow you still get where the link goes: another service opens the link for you, so the grabber sees that service and not you. Umbra knows four of them (unshorten.me, redirectcheck.org, domainee.dev and microlink.io). If one is down or too busy, it tries the next. The service that helps you does get to see the link.
 - You can let Umbra remember your choice for a link and change it under Sites in the settings.
+- A site cannot trick you into Allow by making you click fast: Allow only works after a quiet moment.
+
+**Private windows**
+- Works there too, once you allow it in the settings of your browser (Details of Umbra, then Allow in InPrivate or Allow in Incognito). Names of sites from a private window are not saved, unless you tick remember or change a setting for a site yourself.
 
 **Location and IP address**
 - A site that asks for your location, or looks up your IP address, gets nothing until you allow it. The question appears at the bottom left of the page. Closing it means no.
@@ -121,7 +125,7 @@ Umbra collects nothing, has no server and no account. The statistics stay in you
 | The filter lists | New rules, once a day and for YouTube every 3 hours |
 | GitHub | Once a day: is there a new version? You can turn this off |
 | [SponsorBlock](https://sponsor.ajay.app) | Sponsor segments on YouTube. It gets a small piece of a code, so it cannot tell which video you watch |
-| unshorten.me or microlink.io | Only when you choose Do not allow for an IP grabber. They get to see that link |
+| unshorten.me, redirectcheck.org, domainee.dev or microlink.io | Only when you choose Do not allow for an IP grabber. They get to see that link |
 
 ## Build it yourself
 
@@ -150,6 +154,9 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | `test/attack.mjs` | Can a clumsy user break it, with damaged backups, strange names and wild clicking? |
 | `test/hostile.mjs` | Can a site trick it, for example into a yes you never gave? |
 | `test/memory.mjs` | Does it hold on to memory or to pages you closed? |
+| `test/sneak.mjs` | 60 ways a page can contact an IP grabber behind your back: are they all stopped? |
+| `test/warning.mjs` | Can fast clicking or a strange address fool the warning page? |
+| `test/private.mjs` | Is anything from a private window saved? |
 | `test/settings.mjs` | Does every switch in the settings work, and is nothing in there twice? |
 | `test/version.mjs` | Does Umbra say once that there is a new version? |
 | `test/unmask.mjs` | Does an IP grabber see anything before you choose Allow? |

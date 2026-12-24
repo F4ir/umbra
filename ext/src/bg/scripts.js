@@ -1,5 +1,5 @@
 // Page scripts: registered with the browser so they run before the page does.
-import { api, isOn, patternsFor } from '../../lib/shared.js';
+import { api, isOn, patternsFor, PRIVATE } from '../../lib/shared.js';
 import { MAPS, PLACES } from '../../lib/where.js';
 import { data, getCfg, groupOn, serial } from './state.js';
 
@@ -46,6 +46,7 @@ export const applyScripts = serial(async () => {
   if (list.length) await api.scripting.registerContentScripts(list).catch(async () => { for (const s of list) await api.scripting.registerContentScripts([s]).catch(() => {}); });
 });
 export async function applyPrivacy() {
+  if (PRIVATE) return;
   const c = await getCfg(), on = isOn(c), p = api.privacy;
   const set = (s, v) => (v === undefined ? s?.clear({}) : s?.set({ value: v }))?.catch?.(() => {});
   try {

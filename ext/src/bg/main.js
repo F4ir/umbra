@@ -1,5 +1,5 @@
-import { api, hostOf, inList, isNl, isOn, noWww, withDefaults } from '../../lib/shared.js';
-import { change, data, getCfg } from './state.js';
+import { api, hostOf, inList, isNl, isOn, noWww, withDefaults, PRIVATE } from '../../lib/shared.js';
+import { change, data, getCfg, onCfg } from './state.js';
 import { allowOnce, applyRules, watchOnce } from './rules.js';
 import { applyPrivacy, applyScripts } from './scripts.js';
 import { forgetHide, generic, insert, loadCosmetic, procedural, runScripts } from './hide.js';
@@ -16,6 +16,7 @@ const remember = async (x, yes) => { await change(c => { c.grabOk = c.grabOk.fil
 
 async function applyAll() { forgetHide(); await Promise.all([applyRules(), applyScripts(), applyPrivacy(), icons(), timers()]); }
 async function timers() {
+  if (PRIVATE) return;
   if (!FIREFOX && !(await api.alarms.get('self'))) await api.alarms.create('self', { periodInMinutes: 30 });
   const c = await getCfg();
   if (c.tellNew) { if (!(await api.alarms.get('version'))) await api.alarms.create('version', { delayInMinutes: 2, periodInMinutes: 1440 }); } else await api.alarms.clear('version');
@@ -43,14 +44,16 @@ async function toggleSite(host, off) {
 
 watch(); watchPopups(); watchOnce(); watchVersion();
 api.webNavigation.onCommitted.addListener(runScripts);
-api.alarms.onAlarm.addListener(a => { if (a.name === 'resume') applyAll(); if (a.name === 'update') update().catch(() => {}); if (a.name === 'yt') checkYoutube().catch(() => {}); if (a.name === 'self') checkSelf(); if (a.name === 'version') checkVersion().catch(() => {}); });
+api.alarms.onAlarm.addListener(a => { if (PRIVATE) return; if (a.name === 'resume') applyAll(); if (a.name === 'update') update().catch(() => {}); if (a.name === 'yt') checkYoutube().catch(() => {}); if (a.name === 'self') checkSelf(); if (a.name === 'version') checkVersion().catch(() => {}); });
 api.contextMenus.onClicked.addListener((i, t) => { if (t && i.menuItemId === 'pick') pick(t.id); if (t && i.menuItemId === 'copy') copyLink(t.id, i.linkUrl ?? i.pageUrl ?? t.url); });
 api.commands.onCommand.addListener(async (cmd, t) => { t ??= (await api.tabs.query({ active: true, lastFocusedWindow: true }))[0]; if (!t) return; if (cmd === 'pick') pick(t.id); else { await toggleSite(hostOf(t.url)); api.tabs.reload(t.id); } });
 
 const setup = async () => { await afterInstall(); await loadCosmetic(); await applyAll(); await menus(); };
-api.runtime.onInstalled.addListener(async d => { await setup(); if (d.reason === 'install') api.tabs.create({ url: chrome.runtime.getURL('options.html#welkom') }); });
-api.runtime.onStartup.addListener(setup);
-checkSelf();
+api.runtime.onInstalled.addListener(async d => { if (PRIVATE) return; await setup(); if (d.reason === 'install') api.tabs.create({ url: chrome.runtime.getURL('options.html#welkom') }); });
+api.runtime.onStartup.addListener(() => { if (!PRIVATE) setup(); });
+if (PRIVATE) { icons(); menus(); } else checkSelf();
+// A setting changed in a private window also counts here, and the other way round. Rules and page scripts are shared already.
+let soon; onCfg(() => { forgetHide(); clearTimeout(soon); soon = setTimeout(() => { icons(); applyPrivacy(); timers(); }, 200); });
 
 const page = {
   async get() { return { cfg: await getCfg(), info: await data('data/groups.json'), dyn: await (async () => { const { dyn } = await api.storage.local.get('dyn'); return dyn && { time: dyn.time, lines: dyn.lines }; })(), version: chrome.runtime.getManifest().version, news: await news(), yt: await (async () => { const { r, ...s } = await ytState(); return s; })() }; },
@@ -83,7 +86,8 @@ const page = {
   },
   async warned(m) { count(m.ad ? 'p' : 'm'); },
   // keep: the link or site you ticked "remember this" for. An IP grabber only gets your address after your yes.
-  async anyway(m, s) { if (m.keep) await remember(m.keep, true); await allowOnce(m.host, s.tab.id); },
+  // Remembering writes all rules again. You do not have to wait for that.
+  async anyway(m, s) { await allowOnce(m.host, s.tab.id); if (m.keep) remember(m.keep, true).catch(() => {}); },
   async refuse(m) { await remember(m.keep, false); },
 };
 // Messages from a web page's scripts: only these, and only about the page itself.
@@ -91,7 +95,7 @@ const content = {
   generic, procedural: (m, s) => procedural(s),
   async insertCSS(m, s) { await insert(s, String(m.css)); },
   async removeCSS(m, s) { await api.scripting.removeCSS({ target: { tabId: s.tab.id, frameIds: [s.frameId] }, css: String(m.css), origin: 'USER' }).catch(() => {}); },
-  async hide(m) { const line = String(m.line).replace(/[\r\n]/g, ' '); if (!/^[^#\s]+##[^+^]/.test(line)) return; await saveFilters(old => (old.trimEnd() + '\n' + line).trim() + '\n'); },
+  async hide(m) { const line = String(m.line).replace(/[\r\n]/g, ' '); if (!/^[^#\s]+##[^+^]/.test(line)) return; await saveFilters(old => old.split('\n').includes(line.trim()) ? old : (old.trimEnd() + '\n' + line).trim() + '\n'); },
   async sponsor(m, s) { const n = Math.min(3600, Math.max(0, Math.round(+m.sec || 0))); count('s', n); const t = await tab(s.tab.id); if (t) t.skipped += n; },
   async consentOn(m, x) { const c = await getCfg(); return { on: isOn(c) && c.cookies && !inList(hostOf(x.tab.url ?? ''), [...c.off, ...c.soft]) }; },
   async refused(m, x) { refused(x); },

@@ -4,7 +4,8 @@ import { GRAB_NAME, HOME, maybe, SPY } from '../../lib/grab.js';
 import { HOOK, LOOKUP, PLACES } from '../../lib/where.js';
 import { data, getCfg, groupOn, serial } from './state.js';
 const dnr = api.declarativeNetRequest;
-const TOP = 2000000, REST = ['sub_frame', 'stylesheet', 'script', 'image', 'font', 'object', 'xmlhttprequest', 'ping', 'media', 'websocket', 'other'];
+// REST: everything but the page itself. Not a list of kinds: every browser has its own, and one that is missing would slip through.
+const TOP = 2000000, REST = { excludedResourceTypes: ['main_frame'] };
 
 export const applyRules = serial(async () => {
   const c = await getCfg(), { groups } = await data('data/groups.json'), on = isOn(c);
@@ -32,18 +33,18 @@ export const applyRules = serial(async () => {
       const hosts = [...new Set([...(await data('data/grab.txt')).split('\n'), ...(dyn?.grab ?? [])])], to = { type: 'redirect', redirect: { regexSubstitution: chrome.runtime.getURL('blocked.html') + '?ip#\\0' } }, name = GRAB_NAME + '.*';
       add({ priority: 110, action: to, condition: { regexFilter: '^https?://.*', requestDomains: hosts, resourceTypes: ['main_frame'] } });
       add({ priority: 110, action: to, condition: { regexFilter: name, resourceTypes: ['main_frame'] } });
-      add({ priority: 110, action: { type: 'block' }, condition: { requestDomains: [...hosts, ...SPY], domainType: 'thirdParty', resourceTypes: REST } });
-      add({ priority: 110, action: { type: 'block' }, condition: { regexFilter: name, domainType: 'thirdParty', resourceTypes: REST } });
+      add({ priority: 110, action: { type: 'block' }, condition: { requestDomains: [...hosts, ...SPY], domainType: 'thirdParty', ...REST } });
+      add({ priority: 110, action: { type: 'block' }, condition: { regexFilter: name, domainType: 'thirdParty', ...REST } });
       for (const r of maybe(chrome.runtime.getURL('blocked.html'))) add({ priority: 80, ...r, condition: { ...r.condition, ...(sites.length ? { excludedRequestDomains: sites } : {}) } });
       add({ priority: 81, action: { type: 'allow' }, condition: { regexFilter: HOME, resourceTypes: ['main_frame'] } });
     }
     // Looking up your IP address: not without asking, see where.js.
     if (c.loc) {
       const not = [...PLACES, ...c.soft, ...c.locYes];
-      add({ priority: 111, action: { type: 'block' }, condition: { requestDomains: LOOKUP, domainType: 'thirdParty', excludedInitiatorDomains: not, resourceTypes: REST } });
-      add({ priority: 111, action: { type: 'block' }, condition: { regexFilter: HOOK, domainType: 'thirdParty', excludedInitiatorDomains: [...not, 'discord.com', 'telegram.org'], resourceTypes: REST } });
+      add({ priority: 111, action: { type: 'block' }, condition: { requestDomains: LOOKUP, domainType: 'thirdParty', excludedInitiatorDomains: not, ...REST } });
+      add({ priority: 111, action: { type: 'block' }, condition: { regexFilter: HOOK, domainType: 'thirdParty', excludedInitiatorDomains: [...not, 'discord.com', 'telegram.org'], ...REST } });
       // Yes means yes, also when one of the filter lists would stop it.
-      if (c.locYes.length) for (const what of [{ requestDomains: LOOKUP }, { regexFilter: HOOK }]) add({ priority: 112, action: { type: 'allow' }, condition: { ...what, initiatorDomains: c.locYes, resourceTypes: REST } });
+      if (c.locYes.length) for (const what of [{ requestDomains: LOOKUP }, { regexFilter: HOOK }]) add({ priority: 112, action: { type: 'allow' }, condition: { ...what, initiatorDomains: c.locYes, ...REST } });
     }
     const { regex, popup } = await data('data/net.json');
     // The tab itself is sent to an advertising network, directly or through a detour. Not the "privacy" group: shops use those links.
@@ -76,12 +77,15 @@ export const applyRules = serial(async () => {
 export const partOn = (c, want, p) => p.kind === 'custom' || (p.kind === 'list' ? c.lists.some(l => l.url === p.url && l.on) : want.has(p.id));
 
 // "Allow" or "Open anyway" on the warning page: this once, in this tab. As soon as the tab is somewhere else, the warning is back.
-const ofTab = async tab => (await dnr.getSessionRules()).filter(r => !r.condition.tabIds || r.condition.tabIds.includes(tab));
+const ofTab = async tab => (await dnr.getSessionRules()).filter(r => r.condition.tabIds?.includes(tab));
 const drop = async rules => { if (rules.length) await dnr.updateSessionRules({ removeRuleIds: rules.map(r => r.id) }); };
+// One at a time, otherwise two answers at the same moment take the same number.
+let line = Promise.resolve(); const forNow = make => line = line.catch(() => {}).then(async () => { const n = Math.max(0, ...(await dnr.getSessionRules()).map(r => r.id)); await dnr.updateSessionRules({ addRules: make.map((r, i) => ({ id: n + 1 + i, ...r })) }); });
 export async function allowOnce(host, tab) {
-  await drop(await ofTab(tab)); const have = await dnr.getSessionRules();
-  await dnr.updateSessionRules({ addRules: [{ id: Math.max(0, ...have.map(r => r.id)) + 1, priority: TOP, action: { type: 'allow' }, condition: { requestDomains: [host], tabIds: [tab], resourceTypes: ['main_frame'] } }] });
+  await drop(await ofTab(tab)); await forNow([{ priority: TOP, action: { type: 'allow' }, condition: { requestDomains: [host], tabIds: [tab], resourceTypes: ['main_frame'] } }]);
 }
+// A yes in a private window: until the browser closes, and written down nowhere.
+export const lookupForNow = host => forNow([{ requestDomains: LOOKUP }, { regexFilter: HOOK }].map(what => ({ priority: 112, action: { type: 'allow' }, condition: { ...what, initiatorDomains: [host], ...REST } })));
 export function watchOnce() {
   api.webNavigation.onCommitted.addListener(async d => { if (d.frameId === 0) await drop((await ofTab(d.tabId)).filter(r => r.condition.requestDomains[0] !== hostOf(d.url))); });
   api.tabs.onRemoved.addListener(async id => drop(await ofTab(id)));
