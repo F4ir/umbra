@@ -28,6 +28,7 @@ export const applyScripts = serial(async () => {
     if (c.windows) add('clicks', ['content/clicks.js'], { matchOriginAsFallback: true });
     // Not on YouTube: that never asks, and its locked frames would only give messages in the error list.
     if (c.loc) for (const [id, world] of [['geo', 'MAIN'], ['geoask', 'ISOLATED']]) add(id, [`content/${id}.js`], { world, matchOriginAsFallback: true, excludeMatches: [...new Set([...not, ...patternsFor([...PLACES, ...c.locYes]), ...MAPS, ...YT])] });
+    if (c.grab) add('windows', ['content/windows.js'], { world: 'MAIN', matchOriginAsFallback: true, excludeMatches: [...new Set([...not, ...YT])] });
     if (c.notify) add('notify', ['content/notify.js'], { world: 'MAIN' });
     if (c.links) add('links', ['content/links.js'], { matches: ['*://*.facebook.com/*', '*://*.instagram.com/*', '*://*.youtube.com/*', '*://*.bing.com/*', '*://*.reddit.com/*', '*://*.linkedin.com/*', '*://duckduckgo.com/*', '*://*.google.com/*', '*://*.google.nl/*', '*://*.google.be/*', '*://*.google.de/*', '*://*.google.co.uk/*', '*://*.google.fr/*', '*://*.google.es/*', '*://*.google.it/*'], allFrames: false });
     if (c.yt.on) for (const world of ['MAIN', 'ISOLATED']) add('yt-' + world.toLowerCase(), [`scriptlets/yt-${world.toLowerCase()}.js`], { matches: [...YT, '*://*.youtubekids.com/*'], world });

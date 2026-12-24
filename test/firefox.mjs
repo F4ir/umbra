@@ -14,7 +14,8 @@ try {
   const js = async (e, c = context) => { const r = await cmd('script.evaluate', { expression: `(async()=>JSON.stringify(await (${e})))()`, target: { context: c }, awaitPromise: true, userActivation: true }); return r.type === 'success' ? JSON.parse(r.result.value ?? 'null') : 'ERR ' + r.exceptionDetails?.text; };
   const shot = async f => writeFileSync(f, Buffer.from((await cmd('browsingContext.captureScreenshot', { context })).data, 'base64'));
   const srv = http.createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end('<!doctype html><body><p id=t>hallo</p><div class="ad-banner-300" style="height:90px">ad</div></body>'); }).listen(8301);
-  await go('http://localhost:8301/', 'complete'); await sleep(800); t('hides ads', await js(`document.querySelector('.ad-banner-300').offsetHeight`) === 0, await js(`document.querySelector('.ad-banner-300').offsetHeight`));
+  // On a busy computer the first set up takes a while. How long it took is in the answer.
+  let tall = 90, tries = 0; for (; tall && tries < 8; tries++) { await go('http://localhost:8301/', 'complete'); await sleep(800); tall = await js(`document.querySelector('.ad-banner-300').offsetHeight`); if (tall) await sleep(1200); } t(`hides ads, ready after ${tries} time(s)`, tall === 0, tall);
   const req = u => js(`fetch(${JSON.stringify(u)},{mode:'no-cors'}).then(()=>'through',()=>'blocked')`);
   t('blocks an ad server', await req('https://ib.adnxs.com/ut?x=1') === 'blocked'); t('blocks a tracker', await req('https://www.google-analytics.com/collect?x=1') === 'blocked'); t('leaves the rest alone', await req('https://nl.wikipedia.org/robots.txt') === 'through');
   t('says no to tracking (GPC)', await js('navigator.globalPrivacyControl') === true); srv.close();

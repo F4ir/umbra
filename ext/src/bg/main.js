@@ -1,6 +1,6 @@
 import { api, hostOf, inList, isNl, isOn, noWww, withDefaults, PRIVATE } from '../../lib/shared.js';
 import { change, data, getCfg, onCfg } from './state.js';
-import { allowOnce, applyRules, watchOnce } from './rules.js';
+import { allowOnce, applyRules, forget, tidy, watchOnce } from './rules.js';
 import { applyPrivacy, applyScripts } from './scripts.js';
 import { forgetHide, generic, insert, loadCosmetic, procedural, runScripts } from './hide.js';
 import { count, flush, icons, tab, watch } from './tabs.js';
@@ -49,8 +49,11 @@ api.contextMenus.onClicked.addListener((i, t) => { if (t && i.menuItemId === 'pi
 api.commands.onCommand.addListener(async (cmd, t) => { t ??= (await api.tabs.query({ active: true, lastFocusedWindow: true }))[0]; if (!t) return; if (cmd === 'pick') pick(t.id); else { await toggleSite(hostOf(t.url)); api.tabs.reload(t.id); } });
 
 const setup = async () => { await afterInstall(); await loadCosmetic(); await applyAll(); await menus(); };
-api.runtime.onInstalled.addListener(async d => { if (PRIVATE) return; await setup(); if (d.reason === 'install') api.tabs.create({ url: chrome.runtime.getURL('options.html#welkom') }); });
-api.runtime.onStartup.addListener(() => { if (!PRIVATE) setup(); });
+api.runtime.onInstalled.addListener(async d => { if (PRIVATE) return; await setup();
+  // From before Umbra: what IP grabbers may have left in this browser.
+  forget((await data('data/grab.txt')).split('\n').flatMap(x => ['http://' + x, 'https://' + x]));
+  if (d.reason === 'install') api.tabs.create({ url: chrome.runtime.getURL('options.html#welkom') }); });
+api.runtime.onStartup.addListener(() => { if (!PRIVATE) { tidy(); setup(); } });
 if (PRIVATE) { icons(); menus(); } else checkSelf();
 // A setting changed in a private window also counts here, and the other way round. Rules and page scripts are shared already.
 let soon; onCfg(() => { forgetHide(); clearTimeout(soon); soon = setTimeout(() => { icons(); applyPrivacy(); timers(); }, 200); });
@@ -58,6 +61,8 @@ let soon; onCfg(() => { forgetHide(); clearTimeout(soon); soon = setTimeout(() =
 const page = {
   async get() { return { cfg: await getCfg(), info: await data('data/groups.json'), dyn: await (async () => { const { dyn } = await api.storage.local.get('dyn'); return dyn && { time: dyn.time, lines: dyn.lines }; })(), version: chrome.runtime.getManifest().version, news: await news(), yt: await (async () => { const { r, ...s } = await ytState(); return s; })() }; },
   async set(m) {
+    // No longer allowed: then what that site left behind goes too.
+    if (Array.isArray(m.cfg.grabOk) && !PRIVATE) { const gone = (await getCfg()).grabOk.filter(x => !m.cfg.grabOk.includes(x)).map(x => x.split('/')[0]); if (gone.length) await forget(gone.flatMap(x => ['http://' + x, 'https://' + x])); }
     await change(c => { for (const [k, v] of Object.entries(m.cfg)) c[k] = k === 'yt' || k === 'groups' ? { ...c[k], ...v } : v; });
     const k = Object.keys(m.cfg);
     if (k.some(x => !['theme', 'accent', 'badge', 'lang', 'welcomed'].includes(x))) await applyAll(); else { if (k.includes('badge')) await icons(); if (k.includes('lang')) await menus(); }
@@ -87,7 +92,7 @@ const page = {
   async warned(m) { count(m.ad ? 'p' : 'm'); },
   // keep: the link or site you ticked "remember this" for. An IP grabber only gets your address after your yes.
   // Remembering writes all rules again. You do not have to wait for that.
-  async anyway(m, s) { await allowOnce(m.host, s.tab.id); if (m.keep) remember(m.keep, true).catch(() => {}); },
+  async anyway(m, s) { await allowOnce(m.host, s.tab.id, m.keep ? '' : m.origin); if (m.keep) remember(m.keep, true).catch(() => {}); },
   async refuse(m) { await remember(m.keep, false); },
 };
 // Messages from a web page's scripts: only these, and only about the page itself.

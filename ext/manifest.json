@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "description": "__MSG_description__",
-  "version": "1.7.3",
+  "version": "1.7.4",
   "default_locale": "en",
   "minimum_chrome_version": "128",
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
@@ -10,7 +10,7 @@
   "incognito": "split",
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "background": { "service_worker": "bg.js", "type": "module" },
-  "permissions": ["declarativeNetRequest", "scripting", "storage", "unlimitedStorage", "webRequest", "webNavigation", "tabs", "alarms", "contextMenus", "privacy", "offscreen", "notifications"],
+  "permissions": ["declarativeNetRequest", "scripting", "storage", "unlimitedStorage", "webRequest", "webNavigation", "tabs", "alarms", "contextMenus", "privacy", "offscreen", "notifications", "browsingData"],
   "host_permissions": ["<all_urls>"],
   "commands": { "pick": { "suggested_key": { "default": "Alt+Shift+H" }, "description": "__MSG_pick__" }, "toggle-site": { "suggested_key": { "default": "Alt+Shift+U" }, "description": "__MSG_toggle__" } }
 }

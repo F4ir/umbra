@@ -1,6 +1,6 @@
 // Network rules: which lists are on, sites where Umbra is off, unsafe sites, own rules.
-import { api, hostOf, isOn } from '../../lib/shared.js';
-import { GRAB_NAME, HOME, maybe, SPY } from '../../lib/grab.js';
+import { api, hostOf, isOn, PRIVATE } from '../../lib/shared.js';
+import { GRAB_NAME, hidden, HOME, maybe, SPY } from '../../lib/grab.js';
 import { ASK, PLACES } from '../../lib/where.js';
 import { data, getCfg, groupOn, serial } from './state.js';
 const dnr = api.declarativeNetRequest;
@@ -36,6 +36,7 @@ export const applyRules = serial(async () => {
       add({ priority: 110, action: { type: 'block' }, condition: { requestDomains: [...hosts, ...SPY], domainType: 'thirdParty', ...REST } });
       add({ priority: 110, action: { type: 'block' }, condition: { regexFilter: name, domainType: 'thirdParty', ...REST } });
       for (const r of maybe(chrome.runtime.getURL('blocked.html'))) add({ priority: 80, ...r, condition: { ...r.condition, ...(sites.length ? { excludedRequestDomains: sites } : {}) } });
+      for (const r of hidden(c.soft, sites)) add({ priority: 1, ...r });
       add({ priority: 81, action: { type: 'allow' }, condition: { regexFilter: HOME, resourceTypes: ['main_frame'] } });
     }
     // Looking up your IP address: not without asking, see where.js.
@@ -77,11 +78,15 @@ export const partOn = (c, want, p) => p.kind === 'custom' || (p.kind === 'list' 
 
 // "Allow" or "Open anyway" on the warning page: this once, in this tab. As soon as the tab is somewhere else, the warning is back.
 const ofTab = async tab => (await dnr.getSessionRules()).filter(r => r.condition.tabIds?.includes(tab));
-const drop = async rules => { if (rules.length) await dnr.updateSessionRules({ removeRuleIds: rules.map(r => r.id) }); };
+const drop = async rules => { if (rules.length) { await dnr.updateSessionRules({ removeRuleIds: rules.map(r => r.id) }); await tidy(rules.map(r => r.condition.requestDomains[0])); } };
+// A site you let through once can leave a service worker in your browser. That answers by itself the next time, and then no rule gets to see it. So it goes when you leave, or at the next start. A private window forgets everything by itself.
+let tidying = Promise.resolve(); const once = fn => tidying = tidying.catch(() => {}).then(async () => { const { once: old = [] } = await api.storage.local.get('once'), now = await fn(old); if (now) await (now.length ? api.storage.local.set({ once: now }) : api.storage.local.remove('once')); });
+export const forget = async origins => { const hosts = [...new Set(origins.map(hostOf))].filter(Boolean); if (hosts.length) await api.browsingData.remove(FIREFOX ? { hostnames: hosts } : { origins }, { serviceWorkers: true, ...(FIREFOX ? {} : { cacheStorage: true }) }).catch(() => {}); };
+export const tidy = hosts => PRIVATE ? undefined : once(async old => { const go = hosts ? old.filter(x => hosts.includes(hostOf(x))) : old; if (!go.length) return; await forget(go); return old.filter(x => !go.includes(x)); });
 // One at a time, otherwise two answers at the same moment take the same number.
 let line = Promise.resolve(); const forNow = make => line = line.catch(() => {}).then(async () => { const n = Math.max(0, ...(await dnr.getSessionRules()).map(r => r.id)); await dnr.updateSessionRules({ addRules: make.map((r, i) => ({ id: n + 1 + i, ...r })) }); });
-export async function allowOnce(host, tab) {
-  await drop(await ofTab(tab)); await forNow([{ priority: TOP, action: { type: 'allow' }, condition: { requestDomains: [host], tabIds: [tab], resourceTypes: ['main_frame'] } }]);
+export async function allowOnce(host, tab, origin) {
+  await drop(await ofTab(tab)); if (!PRIVATE && hostOf(origin)) await once(old => [...new Set([...old, origin])].slice(-200)); await forNow([{ priority: TOP, action: { type: 'allow' }, condition: { requestDomains: [host], tabIds: [tab], resourceTypes: ['main_frame'] } }]);
 }
 // A yes in a private window: until the browser closes, and written down nowhere.
 export const lookupForNow = host => forNow(ASK.map(what => ({ priority: 112, action: { type: 'allow' }, condition: { ...what, initiatorDomains: [host], ...REST } })));

@@ -36,6 +36,8 @@ Most ad blockers keep their best parts for a paid version, or let some ads throu
 - If it does not work, you get a clear page that says so and why: no service answers, you have no internet, the link does not go anywhere else, or it is a download. The grabber still has not seen your IP address, and nothing opens until you choose.
 - You can let Umbra remember your choice for a link and change it under Sites in the settings.
 - A site cannot trick you into Allow by making you click fast: Allow only works after a quiet moment.
+- Hidden pictures and frames on a bare IP address or a tunnel do not load, and a page cannot reach a grabber through the payment or sign in window of your browser.
+- What a site leaves behind after you chose Allow once is cleaned up, so you get the warning again the next time.
 
 **Private windows**
 - Works there too, once you allow it in the settings of your browser (Details of Umbra, then Allow in InPrivate or Allow in Incognito). Names of sites from a private window are not saved, unless you tick remember or change a setting for a site yourself.
@@ -158,6 +160,10 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | `test/sneak.mjs` | 60 ways a page can contact an IP grabber behind your back: are they all stopped? |
 | `test/warning.mjs` | Can fast clicking or a strange address fool the warning page? |
 | `test/stuck.mjs` | Does Umbra say it clearly when Do not allow does not work out, and can you always go on? |
+| `test/rare.mjs` | And 62 rare parts of the browser that hardly any site uses? |
+| `test/hidden.mjs` | And a file on your own computer, a hidden picture on a bare IP address, or something a grabber left behind? |
+| `test/windows.mjs` | Can a page get around the check on the payment and sign in windows? |
+| `test/startup.mjs` | Is Umbra in time when a link opens the browser? (Linux) |
 | `test/links.mjs` | Can a grabber dress up its link so that the warning stays away? |
 | `test/detour.mjs` | And through a detour, such as another site or a site where Umbra is off? |
 | `test/lookup.mjs` | Can a page look up your IP address or send it to somebody's chat? |

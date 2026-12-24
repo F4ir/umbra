@@ -50,7 +50,7 @@ const STANDIN = `||imasdk.googleapis.com/js/sdkloader/ima3.js$script,redirect=go
 ||connect.facebook.net^$xhr,redirect=noop.txt
 `;
 const OWN = { ads: STANDIN, privacy: THIRD, cookies: `${DPG}##+js(aeld, click, /isTrusted.*stopImmediatePropagation/)\n` };
-import { GRAB, readGrab } from '../ext/lib/grab.js';
+import { GRAB, GRAB_NAME, HOME, readGrab, SPY, TUNNEL } from '../ext/lib/grab.js';
 const grabbers = [...new Set([...readGrab(fs.readFileSync(path.join(root, 'build/grabbers.txt'), 'utf8')), ...readGrab(await getList(GRAB).catch(() => ''))])];
 const texts = {};
 await Promise.all(groups.map(async g => { texts[g.id] = await Promise.all(g.urls.map(async url => ({ url, text: await getList(url) }))); }));
@@ -126,13 +126,13 @@ async function make(target) {
   for (const f of resources) fs.cpSync(path.join(V, 'ubo/src', f), path.join(out, f));
 
   // Code
-  const common = { bundle: true, minify: false, legalComments: 'none', charset: 'utf8', logLevel: 'error', target: firefox ? 'firefox128' : 'chrome121', define: { FIREFOX: String(firefox), KEY: JSON.stringify(KEY), ORDER: JSON.stringify(groups.map(g => [g.id, g.on])) } };
+  const common = { bundle: true, minify: false, legalComments: 'none', charset: 'utf8', logLevel: 'error', target: firefox ? 'firefox128' : 'chrome121', define: { FIREFOX: String(firefox), KEY: JSON.stringify(KEY), ORDER: JSON.stringify(groups.map(g => [g.id, g.on])), GRABS: JSON.stringify({ name: GRAB_NAME, home: HOME, list: [...grabbers, ...SPY], tunnel: TUNNEL }) } };
   const src = f => path.join(root, 'ext/src', f);
   await Promise.all([
     esbuild.build({ ...common, entryPoints: [src('bg/main.js')], outfile: path.join(out, 'bg.js'), format: 'esm' }),
     esbuild.build({ ...common, entryPoints: [src('compile.js')], outfile: path.join(out, 'compile.js'), format: 'esm' }),
     esbuild.build({ ...common, entryPoints: { popup: src('ui/popup.js'), options: src('ui/options.js'), blocked: src('ui/blocked.js'), start: src('ui/start.js') }, outdir: out, format: 'iife' }),
-    esbuild.build({ ...common, entryPoints: { cosmetic: src('content/cosmetic.js'), picker: src('content/picker.js'), youtube: src('content/youtube.js'), dpg: src('content/dpg.js'), links: src('content/links.js'), privacy: src('content/privacy.js'), notify: src('content/notify.js'), unlock: src('content/unlock.js'), autoplay: src('content/autoplay.js'), clicks: src('content/clicks.js'), geo: src('content/geo.js'), geoask: src('content/geoask.js') }, outdir: path.join(out, 'content'), format: 'iife' }),
+    esbuild.build({ ...common, entryPoints: { cosmetic: src('content/cosmetic.js'), picker: src('content/picker.js'), youtube: src('content/youtube.js'), dpg: src('content/dpg.js'), links: src('content/links.js'), privacy: src('content/privacy.js'), notify: src('content/notify.js'), unlock: src('content/unlock.js'), autoplay: src('content/autoplay.js'), clicks: src('content/clicks.js'), geo: src('content/geo.js'), geoask: src('content/geoask.js'), windows: src('content/windows.js') }, outdir: path.join(out, 'content'), format: 'iife' }),
   ]);
   w('content/procedural.js', fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-api.js'), 'utf8') + '\n' + fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-procedural-api.js'), 'utf8'));
   fs.copyFileSync(path.join(V, 'autoconsent/dist/addon-mv3/content.bundle.js'), path.join(out, 'content/consent.js'));

@@ -29,7 +29,7 @@ if (self === top) (async () => {
   };
   // Goes to a page. A download or a site that does not work leaves you here, and then you have to know that.
   const go = async (to, again, safe) => { location.replace(to); do await wait(1000); while (!await still()); if (!left) result(hostOf(to), t.goSlowT, t.goSlow, safe, '', btn(t.again, again, '.go'), btn(t.back, back, '.bare')); };
-  const open = async () => { if (!calm()) return; off(true); await send({ what: 'anyway', host, keep: tick.checked ? key : '' }).catch(() => {}); go(url, open, false); };
+  const open = async () => { if (!calm()) return; off(true); await send({ what: 'anyway', host, origin: new URL(url).origin, keep: tick.checked ? key : '' }).catch(() => {}); go(url, open, false); };
   const yes = () => { const b = btn(t.ipYes, open); b.dataset.yes = 1; return b; }, tickRow = h('label.tick', tick, ip || why ? site ? t.remSite : t.remPage : site ? t.keepSite : t.keepPage);
   if (ip || why) {
     // It has not seen your address yet, and only gets it after "Allow". "Do not allow" still brings you where the link goes.
