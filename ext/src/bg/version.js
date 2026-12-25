@@ -2,13 +2,14 @@
 import { api, isNl } from '../../lib/shared.js';
 import { getCfg } from './state.js';
 import { NEWEST } from '../../lib/links.js';
+import { saved } from './saved.js';
 const now = () => chrome.runtime.getManifest().version;
 export const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 4; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0); return false; };
-export async function news() { const { news: n } = await api.storage.local.get('news'); return n && newer(n.v, now()) ? n.v : ''; }
+export async function news() { const n = await saved('news'); return n && newer(n.v, now()) ? n.v : ''; }
 export async function checkVersion(tell = true) {
   const r = await fetch(NEWEST, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('HTTP ' + r.status);
   const v = String((await r.json()).tag_name ?? '').replace(/^v/, ''); if (!/^\d+(\.\d+){1,3}$/.test(v)) throw new Error('version');
-  const { news: old } = await api.storage.local.get('news'), is = newer(v, now()), told = old?.v === v && old.told; await api.storage.local.set({ news: { v, told: is && (told || tell) } });
+  const old = await saved('news'), is = newer(v, now()), told = old?.v === v && old.told; await api.storage.local.set({ news: { v, told: is && (told || tell) } });
   if (is && tell && !told) await show(v); return { v: is ? v : '' };
 }
 async function show(v) {

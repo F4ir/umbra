@@ -3,6 +3,7 @@ import { api, hostOf, isOn, PRIVATE } from '../../lib/shared.js';
 import { GRAB_NAME, hidden, HOME, maybe, SPY } from '../../lib/grab.js';
 import { ASK, PLACES } from '../../lib/where.js';
 import { data, getCfg, groupOn, serial } from './state.js';
+import { saved } from './saved.js';
 const SEARCH = [...'com nl be de fr es it pl pt co.uk com.tr at ch'.split(' ').map(x => 'google.' + x), 'bing.com', 'duckduckgo.com', 'startpage.com', 'ecosia.org', 'qwant.com', 'search.brave.com', 'search.yahoo.com'];
 const dnr = api.declarativeNetRequest;
 // REST: everything but the page itself. Not a list of kinds: every browser has its own, and one that is missing would slip through.
@@ -13,7 +14,10 @@ export const applyRules = serial(async () => {
   const want = new Set(on ? groups.filter(g => groupOn(c, g)).map(g => g.id) : []);
   const have = new Set(await dnr.getEnabledRulesets());
   const enableRulesetIds = [...want].filter(x => !have.has(x)), disableRulesetIds = [...have].filter(x => !want.has(x));
-  if (enableRulesetIds.length || disableRulesetIds.length) await dnr.updateEnabledRulesets({ enableRulesetIds, disableRulesetIds });
+  // All extensions together share one amount of rules. Did another ad blocker take it all, then as many lists as still fit, and everything below goes on.
+  if (enableRulesetIds.length || disableRulesetIds.length) await dnr.updateEnabledRulesets({ enableRulesetIds, disableRulesetIds }).catch(async () => {
+    await dnr.updateEnabledRulesets({ disableRulesetIds }).catch(() => {}); for (const x of enableRulesetIds) await dnr.updateEnabledRulesets({ enableRulesetIds: [x] }).catch(() => {});
+  });
 
   const rules = []; let id = 1; const sites = c.grabOk.filter(x => !x.includes('/')), pages = c.grabOk.filter(x => x.includes('/'));
   const add = r => rules.push({ id: id++, ...r });
@@ -24,7 +28,7 @@ export const applyRules = serial(async () => {
     if (c.gpc) add({ priority: 1, action: { type: 'modifyHeaders', requestHeaders: [{ header: 'Sec-GPC', operation: 'set', value: '1' }] }, condition: { resourceTypes: ['main_frame', 'sub_frame', 'xmlhttprequest', 'script', 'image', 'ping', 'other'] } });
     // Links you ticked "do not warn again" for. Only that one link, not the rest of the site.
     for (const x of pages) for (const what of /[*|^]/.test(x) ? [{ regexFilter: '^https?://' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([?].*)?$' }] : [{ urlFilter: '||' + x + '|' }, { urlFilter: '||' + x + '?' }]) add({ priority: 115, action: { type: 'allow' }, condition: { ...what, isUrlFilterCaseSensitive: true, resourceTypes: ['main_frame'] } });
-    const { dyn } = await api.storage.local.get('dyn');
+    const dyn = await saved('dyn');
     if (want.has('malware') && c.warn) {
       const hosts = dyn?.docs ?? (await data('data/hosts.txt')).split('\n');
       if (hosts.length) add({ priority: 100, action: { type: 'redirect', redirect: { regexSubstitution: chrome.runtime.getURL('blocked.html') + '#\\0' } }, condition: { regexFilter: '^https?://.*', requestDomains: hosts, resourceTypes: ['main_frame'] } });
@@ -78,6 +82,9 @@ export const applyRules = serial(async () => {
     await put(good);
   }
 });
+// Lists you want but that did not fit. Just after the start they may simply not be on yet, so then try first.
+const missing = async () => { const c = await getCfg(), { groups } = await data('data/groups.json'), have = new Set(await dnr.getEnabledRulesets()); return isOn(c) ? groups.filter(g => groupOn(c, g) && !have.has(g.id)).map(g => g.id) : []; };
+export const noRoom = async () => { if (!(await missing()).length) return []; await applyRules().catch(() => {}); return missing(); };
 export const partOn = (c, want, p) => p.kind === 'custom' || (p.kind === 'list' ? c.lists.some(l => l.url === p.url && l.on) : want.has(p.id));
 
 // Many companies and shops are on the ad list because other sites send you there. If you go there yourself, by typing it, with a bookmark or by loading it again, then it is just a site. The browser tells how a tab got somewhere, a page cannot fake that.
@@ -94,7 +101,7 @@ const ofTab = async tab => (await dnr.getSessionRules()).filter(r => r.condition
 export const allowed = async (host, tab) => (await ofTab(tab)).some(r => r.priority === TOP && r.condition.requestDomains?.includes(host));
 const drop = async rules => { if (rules.length) { await dnr.updateSessionRules({ removeRuleIds: rules.map(r => r.id) }); await tidy(rules.map(r => r.condition.requestDomains[0])); } };
 // A site you let through once can leave a service worker in your browser. That answers by itself the next time, and then no rule gets to see it. So it goes when you leave, or at the next start. A private window forgets everything by itself.
-let tidying = Promise.resolve(); const once = fn => tidying = tidying.catch(() => {}).then(async () => { const { once: old = [] } = await api.storage.local.get('once'), now = await fn(old); if (now) await (now.length ? api.storage.local.set({ once: now }) : api.storage.local.remove('once')); });
+let tidying = Promise.resolve(); const once = fn => tidying = tidying.catch(() => {}).then(async () => { const old = await saved('once') ?? [], now = await fn(old); if (now) await (now.length ? api.storage.local.set({ once: now }) : api.storage.local.remove('once')); });
 export const forget = async origins => { const hosts = [...new Set(origins.map(hostOf))].filter(Boolean); if (hosts.length) await api.browsingData.remove(FIREFOX ? { hostnames: hosts } : { origins }, { serviceWorkers: true, ...(FIREFOX ? {} : { cacheStorage: true }) }).catch(() => {}); };
 export const tidy = hosts => PRIVATE ? undefined : once(async old => { const go = hosts ? old.filter(x => hosts.includes(hostOf(x))) : old; if (!go.length) return; await forget(go); return old.filter(x => !go.includes(x)); });
 // One at a time, otherwise two answers at the same moment take the same number.

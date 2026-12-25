@@ -3,10 +3,10 @@ import { locale, num, t, time } from '../../lib/i18n.js';
 import { DOWNLOAD } from '../../lib/links.js';
 import { accents, eclipse, h, icon, look, s, send, toggle } from './base.js';
 
-let cfg, info, dyn, version, news, ytInfo, stats, query = '', days = 30, table = false, notes = {}, draft = null, welcome = false;
+let cfg, info, full = [], dyn, version, news, ytInfo, stats, query = '', days = 30, table = false, notes = {}, draft = null, welcome = false;
 const PAGES = [['home', 'home'], ['block', 'shield', 'in_block'], ['calm', 'calm'], ['privacy', 'lock'], ['yt', 'play'], ['sites', 'globe', 'in_own'], ['rules', 'wand'], ['look', 'look'], ['app', 'reload']];
 const now = () => { const p = location.hash.slice(1); return PAGES.some(x => x[0] === p) ? p : 'home'; };
-const set = async c => { cfg = await send({ what: 'set', cfg: c }); };
+const set = async c => { cfg = await send({ what: 'set', cfg: c }); if (c.groups || 'on' in c) { const x = (await send({ what: 'get', full: true })).full; if (x.length !== full.length) { full = x; draw(); } } };
 const opt = (title, hint, ctl) => h('.opt', h('div', h('b', title), hint ? h('p', hint) : null), ctl);
 const flip = (key, title, hint) => opt(title, hint, toggle(cfg[key], title, async v => { await set({ [key]: v }); }));
 const groupOn = id => cfg.groups[id] ?? info.groups.find(g => g.id === id).on;
@@ -104,7 +104,7 @@ function pageRules() {
   const url = h('input', { type: 'url', placeholder: t.listPh, 'aria-label': t.listsT, required: true });
   const add = async e => { e.preventDefault(); const u = url.value.trim(); if (!/^https?:\/\/.+/.test(u)) return; say('list', t.loading); try { await send({ what: 'addList', url: u }); delete notes.list; await refresh(); } catch (x) { say('list', x.message === 'empty' ? t.listEmpty : t.listBad, 'bad'); } };
   return [...top('rules'),
-    h('.card', h('h2', t.rulesT), h('p', t.rulesH), own.length ? h('.items', own.map(([site, sel, i]) => h('.item', h('span', site, h('small', h('code', sel))), h('button.btn.bare', { type: 'button', onclick: async () => { await saveText(lines.filter((_, x) => x !== i).join('\n'), 'own'); await refresh(); } }, t.remove)))) : h('p.empty', t.rulesNone), msg('own')),
+    h('.card', h('h2', t.rulesT), h('p', t.rulesH), own.length ? h('.items', own.map(([site, sel, i]) => h('.item', h('span', site, h('small', h('code', sel))), h('button.btn.bare', { type: 'button', onclick: async () => { const typed = draft; await saveText(lines.filter((_, x) => x !== i).join('\n'), 'own'); if (typed !== null) draft = typed.split('\n').filter(l => l !== lines[i]).join('\n'); await refresh(); } }, t.remove)))) : h('p.empty', t.rulesNone), msg('own')),
     h('.card', h('h2', t.listsT), h('p', t.listsH), cfg.lists.length ? h('.items', cfg.lists.map(l => h('.item', h('span', l.name, h('small', t.listN(num(l.count)) + ' · ' + l.url)), h('button.btn.bare', { type: 'button', onclick: async () => { await send({ what: 'removeList', url: l.url }); await refresh(); } }, t.remove), toggle(l.on, l.name, v => send({ what: 'toggleList', url: l.url, on: v }))))) : null, h('form.form', { onsubmit: add }, url, h('button.btn', { type: 'submit' }, t.add)), msg('list')),
     h('.card', h('h2', t.textT), h('p', t.textH), area, h('.form', { style: 'justify-content:flex-end;margin-top:10px' }, h('div', { style: 'flex:1' }, msg('text')), h('button.btn.go', { type: 'button', onclick: async () => { await saveText(area.value); await refresh(); } }, t.save))),
   ];
@@ -119,7 +119,7 @@ function pageLook() {
 function versionCard() {
   const see = async e => { e.currentTarget.disabled = true; say('nv', t.nvBusy); let good = true; try { await send({ what: 'newest' }); } catch { good = false; } await refresh(); say('nv', good ? news ? '' : t.nvNo : t.nvBad, good ? 'ok' : 'bad'); };
   return h('.card.opts' + (news ? '.new' : ''), h('h2', news ? t.nvYes(news) : t.nv),
-    news ? [opt(t.nvZipT, t.nvZip, h('button.btn', { type: 'button', onclick: () => chrome.tabs.create({ url: DOWNLOAD }) }, t.nvGet)), FIREFOX ? null : opt(t.restartT, t.restartH, h('button.btn', { type: 'button', onclick: () => chrome.runtime.reload() }, icon('reload'), t.restart))] : null,
+    news ? [opt(t.nvZipT, t.nvZip, h('button.btn', { type: 'button', onclick: () => chrome.tabs.create({ url: DOWNLOAD }) }, t.nvGet)), FIREFOX ? null : opt(t.restartT, t.restartH, h('button.btn', { type: 'button', onclick: () => send({ what: 'restart' }) }, icon('reload'), t.restart))] : null,
     h('.opt', h('div', h('b', t.version(version)), msg('nv')), h('button.btn', { type: 'button', onclick: see }, icon('reload'), t.nvLook)), flip('tellNew', t.nvTell, t.nvTellH));
 }
 function pageApp() {
@@ -144,7 +144,7 @@ function found() {
   });
   return [h('h1', t.findT), ...(out.length ? out : [h('p.empty', t.findNone)])];
 }
-const body = p => h('main', (query.trim() ? found() : BODY[p]()).flat(9).filter(Boolean));
+const body = p => h('main', full.length ? h('.card.newrow', { role: 'status' }, h('div', h('b', t.full), h('p', t.fullH))) : '', (query.trim() ? found() : BODY[p]()).flat(9).filter(Boolean));
 function draw() {
   look(cfg); document.title = 'Umbra'; const p = now(), on = isOn(cfg), y = scrollY, typing = document.activeElement?.matches('.find');
   const search = h('input.find', { type: 'search', placeholder: t.find, 'aria-label': t.find, value: query, autocomplete: 'off', spellcheck: false, oninput: () => { query = search.value; document.querySelector('main').replaceWith(body(now())); for (const b of document.querySelectorAll('.nav')) if (query.trim()) b.removeAttribute('aria-current'); else if (b.dataset.id === now()) b.setAttribute('aria-current', 'page'); }, onkeydown: e => { if (e.key === 'Escape') { query = ''; draw(); } } });
@@ -152,7 +152,7 @@ function draw() {
     h('.power', h('span', on ? t.masterOn : cfg.on ? t.paused : t.masterOff), toggle(on, t.master, async v => { await set({ on: v, pauseUntil: 0 }); draw(); })), h('.by', 'made by F4ir')), body(p)));
   scrollTo(0, y); if (typing) { search.focus(); search.setSelectionRange(query.length, query.length); }
 }
-async function refresh() { ({ cfg, info, dyn, version, news, yt: ytInfo } = await send({ what: 'get' })); if (now() === 'home') stats = (await send({ what: 'stats' })) ?? undefined; if (stats && !stats.total) stats = undefined; draw(); }
+async function refresh() { ({ cfg, info, dyn, version, news, full, yt: ytInfo } = await send({ what: 'get', full: true })); if (now() === 'home') stats = (await send({ what: 'stats' })) ?? undefined; if (stats && !stats.total) stats = undefined; draw(); }
 addEventListener('hashchange', async () => { notes = {}; query = ''; scrollTo(0, 0); await refresh(); });
 // Something changed somewhere else, in the menu or in a second window: work on with that, so nothing gets lost.
 chrome.storage.onChanged.addListener((x, area) => {

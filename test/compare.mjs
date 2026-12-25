@@ -1,7 +1,7 @@
 // Real sites: how many ad and tracker requests get through, is there still a cookie notice? node compare.mjs <ext|none> part(0/1)
 import fs from 'node:fs'; import { start, sleep, ready } from './lib.mjs';
 const name = process.argv[2], ext = name === 'none' ? null : name, b = await start(ext); if (ext?.startsWith('umbra')) await ready(b); else await sleep(ext ? 7000 : 0);
-const k = JSON.parse(fs.readFileSync('umbra-chrome/data/kinds.json')), bad = new Set([...k.ads, ...k.track]);
+const k = JSON.parse(fs.readFileSync('umbra/data/kinds.json')), bad = new Set([...k.ads, ...k.track]);
 const isBad = h => { for (let x = h; x.includes('.'); x = x.slice(x.indexOf('.') + 1)) if (bad.has(x)) return true; return false; };
 const all = ['www.telegraaf.nl', 'www.ad.nl', 'www.nu.nl', 'tweakers.net', 'www.marktplaats.nl', 'www.theguardian.com/international', 'www.cnn.com', 'www.independent.co.uk', 'www.speedtest.net', 'www.weeronline.nl', 'www.buienradar.nl', 'www.spiegel.de', 'www.forbes.com', 'stackoverflow.com/questions', 'www.funda.nl', 'www.bol.com/nl/nl/'];
 const sites = all.filter((_, i) => i % 2 === +process.argv[3]), out = [];

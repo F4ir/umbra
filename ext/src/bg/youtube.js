@@ -2,9 +2,10 @@
 import { api } from '../../lib/shared.js';
 import { data, getCfg } from './state.js';
 import { compile, get, line } from './updates.js';
+import { saved } from './saved.js';
 
 const MIN = 60000;
-export const ytState = async () => (await api.storage.local.get('yt')).yt ?? {};
+export const ytState = async () => await saved('yt') ?? {};
 const put = async o => { const s = { ...await ytState(), ...o }; await api.storage.local.set({ yt: s }); return s; };
 
 // Always the complete set. Fewer than 5 rules means something is wrong with the list, then the old ones stay.

@@ -153,7 +153,7 @@ npm ci
 node build.mjs --fresh --zip
 ```
 
-The extensions end up in `out/umbra-chrome` and `out/umbra-firefox`. `--fresh` fetches the newest filter lists, `--zip` also makes the two zips for a release.
+The extensions end up in `out/umbra` and `out/umbra-firefox`. `--fresh` fetches the newest filter lists, `--zip` also makes the two zips for a release.
 
 | Folder | What |
 |---|---|
@@ -204,8 +204,20 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | `test/fill.mjs` | Do real ads still go when an empty bait box is left alone? |
 | `test/sound.mjs` | Are the volume and speed really what the menu says? |
 | `test/walls.mjs` | Do real sites ask to turn the blocker off? |
+| `test/loud.mjs` | Does a video never go silent when you turn it up? |
+| `test/media.mjs` | Do the video tools work in frames and closed players too? |
+| `test/pick.mjs` | Can you hide anything on a page, also an ad in a frame? |
+| `test/odd.mjs` | Does it work on pages that are not normal pages? |
+| `test/fuzz.mjs` | And on hundreds of pages thrown together at random? |
+| `test/monkey.mjs` | What if you press everything at random for a minute? |
+| `test/combi.mjs` | Do functions get in each other's way, and does damaged storage repair itself? |
+| `test/typed.mjs` | What if you type nonsense, or 40,000 rules of your own? |
+| `test/extra.mjs` | What if another ad blocker takes all the room, or Umbra may not see a site? |
+| `test/busy.mjs` | Forty tabs at once, thousands of cookies, no internet: still fine? |
+| `test/text.mjs` | Does nonsense or an enormous text ever make a function fail or hang? |
+| `test/hang.mjs` | Can a page hang because Umbra renews itself at that very moment? |
 
-`local.mjs`, `tools.mjs`, `firefox.mjs` and the YouTube tests run on Linux with Playwright, in a folder next to `umbra-chrome` and `umbra-firefox`.
+`local.mjs`, `tools.mjs`, `firefox.mjs` and the YouTube tests run on Linux with Playwright, in a folder next to `umbra` and `umbra-firefox`.
 
 ## Something not working?
 

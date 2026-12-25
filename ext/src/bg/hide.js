@@ -2,11 +2,14 @@
 import { api, BUCKETS, bucketOf, chain, entities, hostOf, inList, isOn } from '../../lib/shared.js';
 import { data, file, getCfg, groupOn } from './state.js';
 import { partOn } from './rules.js';
+import { saved } from './saved.js';
 
 // The hide rules per site live in storage, spread over small pieces, so a page only reads what it needs.
 export async function loadCosmetic() {
   const { stamp } = await data('data/groups.json');
-  if ((await api.storage.local.get('cosmeticStamp')).cosmeticStamp === stamp) return;
+  // Same version and every piece still there: nothing to do.
+  const have = new Set(await api.storage.local.getKeys?.() ?? []), all = !have.size || have.has('rx') && Array.from({ length: BUCKETS }, (_, i) => 'h' + i).every(k => have.has(k));
+  if (all && (await api.storage.local.get('cosmeticStamp')).cosmeticStamp === stamp) return;
   const { buckets, rx } = await file('data/cosmetic.json');
   await api.storage.local.set({ ...Object.fromEntries(buckets.map((b, i) => ['h' + i, b])), rx });
   await api.storage.local.set({ cosmeticStamp: stamp });
@@ -18,7 +21,7 @@ const load = () => memo ??= (async () => {
   const c = await getCfg(), { groups } = await data('data/groups.json'), all = await data('data/generic.json');
   const want = new Set(groups.filter(g => groupOn(c, g)).map(g => g.id));
   const parts = groups.flatMap((g, i) => want.has(g.id) ? [all[i]] : []);
-  const { dyn } = await api.storage.local.get('dyn');
+  const dyn = await saved('dyn');
   const live = (dyn?.parts ?? []).filter(p => partOn(c, want, p));
   for (const p of live) parts.push({ k: p.generic, b: p.broad, off: p.off, on: p.on });
   const scripts = live.flatMap(p => p.scriptlets);

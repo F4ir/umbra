@@ -1,5 +1,5 @@
 import { start, sleep, ready } from './lib.mjs';
-const t0 = Date.now(), b = await start('umbra-chrome'); console.log('id', b.id);
+const t0 = Date.now(), b = await start('umbra'); console.log('id', b.id);
 try { console.log(await ready(b), Date.now() - t0 + 'ms'); } catch (e) { console.log(String(e)); }
 console.log(await b.sw.evaluate(async () => ({ on: await chrome.declarativeNetRequest.getEnabledRulesets(), left: await chrome.declarativeNetRequest.getAvailableStaticRuleCount(), scripts: (await chrome.scripting.getRegisteredContentScripts()).map(s => s.id + ':' + s.js.length) })));
 const p = await b.ctx.newPage();

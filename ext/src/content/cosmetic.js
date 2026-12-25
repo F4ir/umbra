@@ -1,8 +1,9 @@
 // Hides what is left of ads, banners and pop-ups on a page.
 import { read, tell } from './tell.js';
+import { all, attr, classes, form, kind, sheets, tag, top as root, within } from './dom.js';
 import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '../../lib/shared.js';
 (async () => {
-  const host = location.hostname || hostOf(self.origin); if (!host || !document) return;
+  const host = location.hostname.replace(/\.$/, '') || hostOf(self.origin); if (!host || !document) return;
   let top = host; try { const a = location.ancestorOrigins; if (a?.length) top = hostOf(a[a.length - 1]) || host; else if (self !== self.top) top = hostOf(document.referrer) || host; } catch { }
   const names = [...chain(host), ...entities(host), '*'], nums = [...new Set(names.map(bucketOf))];
   const got = await read(['cfg', 'rx', 'urx', ...nums.map(n => 'h' + n), ...nums.map(n => 'u' + n)]); if (!got) return;
@@ -12,12 +13,12 @@ import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '.
 
   const order = ORDER, on = g => typeof g === 'string' ? g === 'c' || c.lists.some(l => l.on && 'l' + l.url === g) : !order[g] ? false : order[g][0] === 'cookies' ? c.cookies : c.groups[order[g][0]] ?? order[g][1];
   const hide = new Set(), except = new Set();
-  const take = sels => { for (const s of sels) if (s[0] === '!') except.add(s.slice(1)); else hide.add(s); };
+  const take = sels => { if (Array.isArray(sels)) for (const s of sels) if (s[0] === '!') except.add(s.slice(1)); else hide.add(s); };
   const num = g => /^\d+$/.test(g) ? +g : g;
   for (const n of nums) for (const b of [got['h' + n], got['u' + n]]) if (b) for (const h of names) if (Object.hasOwn(b, h)) for (const g in b[h]) if (on(num(g))) take(b[h][g]);
   const here = host + location.pathname;
-  for (const [g, re, sels] of [...(got.rx ?? []), ...(got.urx ?? [])]) {
-    if (!on(num(g))) continue;
+  for (const x of [got.rx, got.urx].flatMap(x => Array.isArray(x) ? x : [])) {
+    const [g, re, sels] = x ?? []; if (typeof re !== 'string' || !on(num(g))) continue;
     let ok = false; try { ok = re.startsWith('/') ? new RegExp(re.slice(1, -1)).test(host) : here.startsWith(re) || here.includes('.' + re); } catch { }
     if (ok) take(sels);
   }
@@ -27,7 +28,7 @@ import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '.
   for (const s of hide) if (s[0] === '{') try { proc.push(JSON.parse(s)); } catch { } else css.push(s + '{display:none!important}');
   if (css.length) {
     const text = css.join('\n');
-    try { const sheet = new CSSStyleSheet(); sheet.replaceSync(text); document.adoptedStyleSheets.push(sheet); } catch { }
+    try { const sheet = new CSSStyleSheet(); sheet.replaceSync(text); sheets(document).push(sheet); } catch { }
     tell({ what: 'insertCSS', css: text });
   }
   if (proc.length) {
@@ -52,16 +53,19 @@ import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '.
   const wait = new Set(), left = new WeakSet(), empty = el => !el.childElementCount && !el.textContent.trim();
   const settle = () => { for (const el of wait) { const h = el.isConnected ? el.offsetHeight : 9; if (!h && document.readyState === 'loading') continue; wait.delete(el); if (h !== 1 && h !== 2) note(el); } };
   const look = el => {
+    if (form(el)) { note(el); return; }
     if (bait(el)) return;
     if (/^(div|span|p)$/.test(el.localName) && !left.has(el) && /ad|banner|sponsor|pub/i.test(el.className + el.id) && empty(el)) { left.add(el); wait.add(el); plan(); return; }
     if (left.has(el) && empty(el)) return;
     note(el);
   };
   const note = el => {
-    if (el.id) { const k = '#' + el.id; if (!seen.has(k)) { seen.add(k); fresh.push(k); } }
-    for (const n of el.classList) { const k = '.' + n; if (!seen.has(k)) { seen.add(k); fresh.push(k); } }
+    // A page that keeps making up new names must not fill the memory.
+    if (seen.size > 200000) seen.clear();
+    const id = attr(el, 'id'); if (id) { const k = '#' + id; if (!seen.has(k)) { seen.add(k); fresh.push(k); } }
+    for (const n of classes(el)) { const k = '.' + n; if (!seen.has(k)) { seen.add(k); fresh.push(k); } }
   };
-  const scan = root => { if (root.nodeType !== 1) return; look(root); if (root.firstElementChild) for (const el of root.querySelectorAll('[id],[class]')) look(el); };
+  const scan = el => { if (kind(el) !== 1) return; look(el); for (const x of within(el, '[id],[class]')) look(x); };
   const send = async () => {
     timer = undefined; if (stop || busy) return; settle(); if (!fresh.length && !first) return;
     busy = true; const keys = fresh; fresh = [];
@@ -72,14 +76,14 @@ import { bucketOf, chain, entities, hostOf, inList, isOn, withDefaults } from '.
   };
   const plan = (ms = 60) => { timer ??= setTimeout(send, ms); };
   // A dialog that was hidden still keeps everything behind it from being clicked. Then it has to close as well. A site that keeps opening it wins after a few times.
-  let closed = 0; const free = () => { for (const d of document.querySelectorAll('dialog[open]')) if (closed < 20 && d.matches(':modal') && getComputedStyle(d).display === 'none') { closed++; d.close(); } };
+  let closed = 0; const free = () => { for (const d of all(document, 'dialog[open]')) if (closed < 20 && d.matches(':modal') && getComputedStyle(d).display === 'none') { closed++; d.close(); } };
   addEventListener('pointerdown', free, true);
   const mo = new MutationObserver(ms => {
-    for (const m of ms) if (m.attributeName === 'open') { if (m.target.localName === 'dialog') setTimeout(free, 400); } else if (m.type === 'attributes') { left.delete(m.target); look(m.target); } else { for (const n of m.addedNodes) scan(n); if (left.has(m.target)) look(m.target); }
+    for (const m of ms) if (m.attributeName === 'open') { if (tag(m.target) === 'dialog') setTimeout(free, 400); } else if (m.type === 'attributes') { left.delete(m.target); look(m.target); } else { for (const n of m.addedNodes) scan(n); if (left.has(m.target)) look(m.target); }
     if (fresh.length) plan();
   });
   mo.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'id', 'open'] });
-  if (document.documentElement) scan(document.documentElement);
+  if (root(document)) scan(root(document));
   document.addEventListener('DOMContentLoaded', () => plan());
   send();
 })();

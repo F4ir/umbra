@@ -1,5 +1,5 @@
 // Are redirects to advertising stopped? node test/redirect.mjs <ext|none>
-import http from 'node:http'; import fs from 'node:fs'; import { edge, sleep, root } from './edge.mjs'; const ext = process.argv[2], ads = JSON.parse(fs.readFileSync(root + '/out/umbra-chrome/data/net.json')).popup.ads.block.filter(h => /^[a-z]+\.com$/.test(h)), ad = ads[3];
+import http from 'node:http'; import fs from 'node:fs'; import { edge, sleep, root } from './edge.mjs'; const ext = process.argv[2], ads = JSON.parse(fs.readFileSync(root + '/out/umbra/data/net.json')).popup.ads.block.filter(h => /^[a-z]+\.com$/.test(h)), ad = ads[3];
 const hits = []; const srv = http.createServer((q, r) => { const h = q.headers.host, u = new URL(q.url, 'http://' + h); hits.push(h + u.pathname); if (u.pathname === '/r') { r.writeHead(302, { location: u.searchParams.get('to') }); r.end(); return; } r.setHeader('access-control-allow-origin', '*'); r.setHeader('content-type', u.pathname.endsWith('.js') ? 'text/javascript' : 'text/html'); r.end(u.pathname.endsWith('.js') ? 'window.adran=1' : `<title>${h}</title><h1>${h}</h1>`); }).listen(8096);
 setTimeout(() => { console.log('STOP'); process.exit(1); }, 70000).unref();
 const b = await edge(ext === 'none' ? null : ext, [`--host-resolver-rules=MAP *.example 127.0.0.1:8096,MAP ${ad} 127.0.0.1:8096`, '--disable-popup-blocking', '--disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable']); const p = await b.tab(), to = encodeURIComponent('http://' + ad + '/x.js'), page = encodeURIComponent('http://' + ad + '/reclame'); console.log(ext, 'ad network:', ad);
@@ -12,7 +12,7 @@ if (ext !== 'none') {
   console.log('  page   :', await says()); if (process.argv[3]) await p.shot(process.argv[3]);
   await p.js(`void document.querySelector('.btn.go').click()`); console.log('  back   :', await says());
   await p.js(`void(location.href='http://${ad}/reclame')`); await sleep(1500); await p.js(`void document.querySelectorAll('.btn')[1].click()`); console.log('  anyway :', await says());
-  const bad = fs.readFileSync(root + '/out/umbra-chrome/data/hosts.txt', 'utf8').split('\n').find(h => /^[a-z-]+\.com$/.test(h)); await p.go('http://' + bad + '/'); console.log('  unsafe :', await says());
+  const bad = fs.readFileSync(root + '/out/umbra/data/hosts.txt', 'utf8').split('\n').find(h => /^[a-z-]+\.com$/.test(h)); await p.go('http://' + bad + '/'); console.log('  unsafe :', await says());
   await p.go('http://site.example/'); await p.js(`void(location.href='http://ok.example/r?to='+encodeURIComponent('http://other.example/gewoon'))`); console.log('  normal :', await says());
 }
 await b.stop(); srv.close(); process.exit(0);

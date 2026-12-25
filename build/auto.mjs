@@ -37,8 +37,8 @@ try {
     let b; for (let i = 0; i < 2 && !b?.ok; i++) b = run(['build/build.mjs', '--fresh', '--to', test], { UMBRA_VERSION: version }); if (!b.ok) throw new Error('build: ' + b.text.slice(-300));
     const browser = ['edge', 'chrome'].find(x => run(['test/pc.mjs', x, '--there']).ok); if (!browser) throw new Error('no browser to test with');
     // A slow site can spoil one test, so there is a second chance.
-    let t; for (let i = 0; i < 2 && !t?.ok; i++) t = run(['test/pc.mjs', browser, '--ext', P(test, 'umbra-chrome')]); if (!t.ok) throw new Error('test: ' + t.text.split('\n').filter(l => /FAIL|STOP/.test(l)).join('; '));
-    for (const n of ['umbra-chrome', 'umbra-firefox']) place(P(test, n), P(root, 'out', n));
+    let t; for (let i = 0; i < 2 && !t?.ok; i++) t = run(['test/pc.mjs', browser, '--ext', P(test, 'umbra')]); if (!t.ok) throw new Error('test: ' + t.text.split('\n').filter(l => /FAIL|STOP/.test(l)).join('; '));
+    for (const n of ['umbra', 'umbra-firefox']) place(P(test, n), P(root, 'out', n));
     for (const [d] of swap) fs.rmSync(P(V, d + '.old'), { recursive: true, force: true });
     save({ built: Date.now(), version, ...(tag ? { engine: tag } : {}) }); log(`updated to ${version}, tested in ${browser}`);
   }

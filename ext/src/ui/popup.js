@@ -5,11 +5,14 @@ import { darkNow, float, isDark, speed, video, volume } from './video.js';
 import { eclipse, h, icon, look, send, toggle } from './base.js';
 
 const COLOR = { a: 'var(--ca)', t: 'var(--ct)', s: 'var(--cs)', c: 'var(--cc)' }, color = c => COLOR[c] ?? 'var(--co)';
-let cfg, news, inc, busy, tab, data, channel, kinds, open = new Set(), menu = '', vid = null, note = '';
+let cfg, news, inc, busy, tab, data, channel, kinds, open = new Set(), menu = '', vid = null, note = '', may = true;
 const host = () => noWww(hostOf(tab?.url ?? ''));
 const reload = () => chrome.tabs.reload(tab.id);
 
+// Can be set per extension in the browser itself.
+const allow = async () => { may = await chrome.permissions.request({ origins: ['<all_urls>'] }).catch(() => false); if (may) { send({ what: 'set', cfg: {} }).catch(() => {}); if (host()) reload(); } draw(); };
 async function load() {
+  may = !host() || await chrome.permissions.contains({ origins: [`${new URL(tab.url).protocol}//${new URL(tab.url).hostname}/*`] }).catch(() => true);
   data = await send({ what: 'tab', id: tab.id });
   // Unknown companies: see if the lists call them advertising or tracking.
   const who = Object.values(data.who ?? {});
@@ -54,13 +57,13 @@ let held = false; addEventListener('pointerdown', () => { held = true; }, true);
 chrome.storage.onChanged.addListener((x, area) => { if (area === 'local' && x.cfg?.newValue && cfg) cfg = x.cfg.newValue; });
 function draw() {
   const all0 = [...document.querySelectorAll('button')], focus = all0.indexOf(document.activeElement), label0 = document.activeElement?.textContent;
-  const hst = host(), all = isOn(cfg), off = !!hst && inList(hst, cfg.off), on = all && !!hst && !off, gs = hst ? groups() : [];
+  const hst = host(), all = isOn(cfg), off = !!hst && inList(hst, cfg.off), on = all && !!hst && !off && may, gs = hst ? groups() : [];
   const ring = on ? gs.filter(g => g.b).map(g => ({ n: g.b, color: color(g.c) })) : [];
-  const flip = async () => { if (!all) { cfg = await send({ what: 'set', cfg: { on: true, pauseUntil: 0 } }); } else if (hst) cfg = await send({ what: 'site', host: hst, off: !off }); else return; draw(); if (hst) reload(); };
-  const label = !all || off ? t.turnOn : t.turnOff;
+  const flip = async () => { if (all && !may) await allow(); else if (!all) { cfg = await send({ what: 'set', cfg: { on: true, pauseUntil: 0 } }); } else if (hst) cfg = await send({ what: 'site', host: hst, off: !off }); else return; draw(); if (hst && may) reload(); };
+  const label = !all || off ? t.turnOn : may ? t.turnOff : t.mayGo;
   const hero = h('.hero', h('button.disc' + (on || (!hst && all) ? '' : '.off'), { type: 'button', title: hst || !all ? label : '', 'aria-label': label, disabled: !hst && all, onclick: flip }, eclipse(176, ring, all && !off),
-    h('div', on ? [h('b', num(data.blocked ?? 0)), h('small', t.blockedN)] : !all || off ? t.turnOn : '')),
-    h('h1', !all ? (cfg.on ? t.paused : t.allOff) : hst || t.nothing), !all ? h('p.mut', cfg.on ? t.until(new Date(cfg.pauseUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) : '') : hst ? h('div.st' + (off ? '.off' : ''), off ? t.offHere : inList(hst, cfg.soft) ? t.softHere : t.onHere) : h('p.mut', t.nothingHint));
+    h('div', on ? [h('b', num(data.blocked ?? 0)), h('small', t.blockedN)] : !all || off ? t.turnOn : may ? '' : t.mayGo)),
+    h('h1', !all ? (cfg.on ? t.paused : t.allOff) : hst || t.nothing), !all ? h('p.mut', cfg.on ? t.until(new Date(cfg.pauseUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) : '') : hst ? h('div.st' + (off || !may ? '.off' : ''), !may ? t.may : off ? t.offHere : inList(hst, cfg.soft) ? t.softHere : t.onHere) : h('p.mut', t.nothingHint));
   const facts = [];
   if (on) { if (data.cookie) facts.push(t.cookieNo(data.cookie)); if (data.popups) facts.push(t.popupNo(data.popups)); if (data.skipped) facts.push(t.sponsorNo(time(data.skipped))); }
   const rows = on ? gs.flatMap(g => {
@@ -76,7 +79,7 @@ function draw() {
   document.body.replaceChildren(...[
     h('header', eclipse(26), h('span', 'Umbra', h('small.by', 'made by F4ir')), h('button.btn.bare', { type: 'button', title: t.dash, 'aria-label': t.dash, onclick: () => page('home') }, icon('chart')), h('button.btn.bare', { type: 'button', title: t.settings, 'aria-label': t.settings, onclick: () => page('block') }, icon('gear'))),
     news ? h('button.upd', { type: 'button', onclick: () => page('app') }, h('span', t.nvYes(news)), h('b', t.nvOpen)) : '',
-    hero, facts.length ? h('.facts', facts.map(f => h('span', f))) : '',
+    hero, may ? '' : h('section.help', h('p', t.mayH), h('.two', h('button.btn.go', { type: 'button', onclick: allow }, t.mayGo))), facts.length ? h('.facts', facts.map(f => h('span', f))) : '',
     on && channel && !['tools', 'help'].includes(menu) ? h('section', h('.row', h('span', t.channel(channel.name), h('small', t.channelHint)), toggle(cfg.channels.some(c => c.id === channel.id), t.channel(channel.name), async v => { cfg = await send({ what: 'set', cfg: { channels: v ? [...cfg.channels, channel] : cfg.channels.filter(c => c.id !== channel.id) } }); reload(); }))) : '',
     on && menu === 'tools' ? tools() : on && menu === 'help' ? help() : on && menu === 'pause' ? '' : on ? h('section', rows.length ? h('.list', rows) : h('.row.mut', t.clean)) : off ? h('.facts', t.offHint) : '',
     ['tools', 'help'].includes(menu) ? '' : incog(),
@@ -98,6 +101,6 @@ const page = async p => { await chrome.tabs.create({ url: chrome.runtime.getURL(
   await load();
   if (/(^|\.)youtube\.com$/.test(hostOf(tab?.url ?? ''))) channel = await chrome.tabs.sendMessage(tab.id, { what: 'channel' }, { frameId: 0 }).catch(() => null);
   draw();
-  let last = JSON.stringify(data) + tab?.url;
-  setInterval(async () => { if (held) return; tab = await chrome.tabs.get(tab.id).catch(() => tab); await load(); const s = JSON.stringify(data) + tab.url; if (s !== last && !held) { last = s; draw(); } }, 1000);
+  let last = JSON.stringify(data) + tab?.url + may;
+  setInterval(async () => { if (held) return; tab = await chrome.tabs.get(tab.id).catch(() => tab); await load(); const s = JSON.stringify(data) + tab.url + may; if (s !== last && !held) { last = s; draw(); } }, 1000);
 })();

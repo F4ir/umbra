@@ -4,6 +4,7 @@ import { change, data, getCfg, groupOn } from './state.js';
 import { forgetHide, storeDynamic } from './hide.js';
 import { applyRules } from './rules.js';
 import { GRAB, readGrab } from '../../lib/grab.js';
+import { saved } from './saved.js';
 
 let job;
 export const takeJob = () => ({ job });
@@ -40,12 +41,12 @@ export async function get(url) {
 }
 
 async function save(parts, extra = {}) {
-  const { dyn = {} } = await api.storage.local.get('dyn');
+  const dyn = await saved('dyn') ?? {};
   await storeDynamic(parts);
   await api.storage.local.set({ dyn: { ...dyn, ...extra, parts } });
   forgetHide(); await applyRules();
 }
-const current = async () => (await api.storage.local.get('dyn')).dyn?.parts ?? [];
+const current = async () => (await saved('dyn'))?.parts ?? [];
 
 // The text itself, or what to do with the text that is there: two changes right after each other both count.
 export const saveFilters = x => line(async () => {
@@ -82,13 +83,15 @@ export const update = () => line(async () => {
   // Half a list of unsafe sites would be worse than the one from before.
   const docs = fresh.find(p => p.docs?.length > 2000)?.docs; for (const p of fresh) delete p.docs;
   const lines = fresh.reduce((n, p) => n + (p.lines ?? 0), 0);
-  const before = (await api.storage.local.get('dyn')).dyn?.lines ?? 0;
+  const before = (await saved('dyn'))?.lines ?? 0;
   await save([...keep, ...fresh], { time: Date.now(), lines, stamp: (await data('data/groups.json')).stamp, ...(docs ? { docs } : {}), ...(grab.length ? { grab } : {}) });
   return { lines: Math.max(0, lines - before), failed };
 });
 // After a new version the old additions no longer fit.
 export async function afterInstall() {
-  const { stamp } = await data('data/groups.json'), { dyn } = await api.storage.local.get('dyn');
+  const { stamp } = await data('data/groups.json'), dyn = await saved('dyn'), { filters } = await getCfg();
+  // Your own rules are not among them any more: make them again.
+  if (filters.trim() && !dyn?.parts.some(p => p.kind === 'custom')) await saveFilters(filters).catch(() => {});
   if (!dyn || dyn.stamp === stamp) return;
-  const parts = dyn.parts.filter(p => p.kind !== 'group'); await storeDynamic(parts); await api.storage.local.set({ dyn: { parts, stamp } });
+  const parts = (await current()).filter(p => p.kind !== 'group'); await storeDynamic(parts); await api.storage.local.set({ dyn: { parts, stamp } });
 }

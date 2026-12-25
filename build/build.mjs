@@ -58,7 +58,7 @@ await Promise.all(groups.map(async g => { texts[g.id] = await Promise.all(g.urls
 
 async function make(target) {
   const firefox = target === 'firefox';
-  const out = path.join(work, 'umbra-' + target);
+  const out = path.join(work, target === 'chrome' ? 'umbra' : 'umbra-' + target);
   fs.rmSync(out, { recursive: true, force: true });
   const w = (f, d) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof d === 'string' || Buffer.isBuffer(d) ? d : JSON.stringify(d)); };
   fs.cpSync(path.join(root, 'ext'), out, { recursive: true, filter: s => !/[\\/]ext[\\/](src|lib)([\\/]|$)/.test(s) });
@@ -140,7 +140,9 @@ async function make(target) {
   w('content/procedural.js', quiet(fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-api.js'), 'utf8') + '\n' + fs.readFileSync(path.join(V, 'ubo/platform/mv3/extension/js/scripting/css-procedural-api.js'), 'utf8'), 3));
   // Nobody in Umbra listens to its line to the background, and right after an update it gives an error.
   const noLine = s => { const x = s.split('chrome.runtime.connect({ name: `instance-${consent.id}` });'); if (x.length !== 2) throw new Error('autoconsent connects in another way now'); return x.join(''); };
-  w('content/consent.js', noLine(quiet(fs.readFileSync(path.join(V, 'autoconsent/dist/addon-mv3/content.bundle.js'), 'utf8'), 1)));
+  // A page can be without a head, or without anything at all. These two then stopped with an error. On a slow computer an answer can come too late, that is nothing to report.
+  const calm = s => { for (const [a, b] of [['throw new Error(`${selector} did not match any elements`);', 'return Promise.reject(new Error("nothing there"));'], ['parent.appendChild(css);', 'parent?.appendChild(css);'], ['console.warn("no eval #", id);', '']]) { if (s.split(a).length !== 2) throw new Error('autoconsent changed: ' + a); s = s.replace(a, () => b); } return s; };
+  w('content/consent.js', calm(noLine(quiet(fs.readFileSync(path.join(V, 'autoconsent/dist/addon-mv3/content.bundle.js'), 'utf8'), 1))));
   fs.copyFileSync(path.join(V, 'autoconsent/rules/compact-rules.json'), path.join(out, 'data/consent.json'));
 
   // Manifest

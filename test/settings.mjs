@@ -1,7 +1,7 @@
 // Does every switch in the settings change something, and is nothing in there twice? node test/settings.mjs [ext] [folder for pictures]
 import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { edge, sleep } from './edge.mjs';
 setTimeout(() => { console.log('STOP'); process.exit(1); }, 85000).unref(); let ok = 0, bad = 0; const t = (n, v, x = '') => { v ? ok++ : bad++; console.log((v ? 'ok   ' : 'FAIL ') + n + '  ' + (v ? '' : JSON.stringify(x))); };
-const ext = path.resolve(process.argv[2] ?? 'out/umbra-chrome'), out = process.argv[3], b = await edge(ext), p = await b.tab(), u = `chrome-extension://${b.id}/options.html`, PAGES = ['home', 'block', 'calm', 'privacy', 'yt', 'sites', 'rules', 'look', 'app'];
+const ext = path.resolve(process.argv[2] ?? 'out/umbra'), out = process.argv[3], b = await edge(ext), p = await b.tab(), u = `chrome-extension://${b.id}/options.html`, PAGES = ['home', 'block', 'calm', 'privacy', 'yt', 'sites', 'rules', 'look', 'app'];
 const open = async x => { await p.go('about:blank'); await p.go(u + '#' + x); await sleep(450); }, cfg = () => p.js(`chrome.runtime.sendMessage({what:'get'}).then(r=>JSON.stringify(r.cfg))`), set = c => p.js(`chrome.runtime.sendMessage({what:'set',cfg:${JSON.stringify(c)}})`);
 const size = async (w, h) => { const { sessionId } = await b.cmd('Target.attachToTarget', { targetId: p.targetId, flatten: true }); await b.cmd('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }, sessionId); };
 await open('home'); await set({ welcomed: true, lang: 'nl' }); await size(1240, 860); const labels = [], titles = [], dead = [];

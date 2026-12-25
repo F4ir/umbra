@@ -1,6 +1,6 @@
 import { api, hostOf, inList, isNl, isOn, noWww, withDefaults, PRIVATE } from '../../lib/shared.js';
 import { change, data, getCfg, onCfg } from './state.js';
-import { allowOnce, applyRules, chosen, forget, tidy, watchOnce } from './rules.js';
+import { allowOnce, applyRules, chosen, forget, noRoom, tidy, watchOnce } from './rules.js';
 import { applyPrivacy, applyScripts } from './scripts.js';
 import { forgetHide, generic, insert, loadCosmetic, procedural, runScripts } from './hide.js';
 import { count, flush, icons, tab, watch } from './tabs.js';
@@ -14,7 +14,8 @@ import { watchFake } from './fake.js';
 import { openLink, whereTo } from './linkcheck.js';
 import { pasteAsk, pasted } from './paste.js';
 import { firstLook, incognito, startIncognito, stopIncognito, watchIncognito } from './incognito.js';
-import { checkSelf } from './self.js';
+import { checkSelf, loosen, restart } from './self.js';
+import { saved } from './saved.js';
 import { checkVersion, news, watchVersion } from './version.js';
 import { addList, afterInstall, removeList, saveFilters, takeJob, update } from './updates.js';
 const remember = async (x, yes) => { await change(c => { c.grabOk = c.grabOk.filter(y => y !== x); c.grabNo = c.grabNo.filter(y => y !== x); (yes ? c.grabOk : c.grabNo).push(x); }); await applyRules(); };
@@ -56,7 +57,7 @@ api.contextMenus.onClicked.addListener((i, t) => { if (t && i.menuItemId === 'pi
 api.commands.onCommand.addListener(async (cmd, t) => { t ??= (await api.tabs.query({ active: true, lastFocusedWindow: true }))[0]; if (!t) return; if (cmd === 'pick') pick(t.id); else { await toggleSite(hostOf(t.url)); api.tabs.reload(t.id); } });
 
 const setup = async () => { await afterInstall(); await loadCosmetic(); await applyAll(); await menus(); };
-api.runtime.onInstalled.addListener(async d => { if (PRIVATE) return; await setup();
+api.runtime.onInstalled.addListener(async d => { if (PRIVATE) return; loosen().catch(() => {}); await setup();
   // From before Umbra: what IP grabbers may have left in this browser.
   forget((await data('data/grab.txt')).split('\n').flatMap(x => ['http://' + x, 'https://' + x]));
   if (d.reason === 'install') api.tabs.create({ url: chrome.runtime.getURL('options.html#welkom') }); });
@@ -66,7 +67,7 @@ if (PRIVATE) { icons(); menus(); } else checkSelf();
 let soon; onCfg(() => { forgetHide(); clearTimeout(soon); soon = setTimeout(() => { icons(); applyPrivacy(); timers(); }, 200); });
 
 const page = {
-  async get() { return { cfg: await getCfg(), info: await data('data/groups.json'), dyn: await (async () => { const { dyn } = await api.storage.local.get('dyn'); return dyn && { time: dyn.time, lines: dyn.lines }; })(), version: chrome.runtime.getManifest().version, news: await news(), inc: await incognito(), yt: await (async () => { const { r, ...s } = await ytState(); return s; })() }; },
+  async get(m) { return { cfg: await getCfg(), info: await data('data/groups.json'), dyn: await (async () => { const dyn = await saved('dyn'); return dyn && { time: dyn.time, lines: dyn.lines }; })(), version: chrome.runtime.getManifest().version, news: await news(), full: m.full ? await noRoom() : [], inc: await incognito(), yt: await (async () => { const { r, ...s } = await ytState(); return s; })() }; },
   async set(m) {
     // No longer allowed: then what that site left behind goes too.
     if (Array.isArray(m.cfg.grabOk) && !PRIVATE) { const gone = (await getCfg()).grabOk.filter(x => !m.cfg.grabOk.includes(x)).map(x => x.split('/')[0]); if (gone.length) await forget(gone.flatMap(x => ['http://' + x, 'https://' + x])); }
@@ -81,7 +82,9 @@ const page = {
   async site(m) { await toggleSite(m.host, m.off); return getCfg(); },
   async tab(m) { return (await tab(m.id)) ?? null; },
   async pick(m) { await pick(m.id); },
-  async stats() { await flush(); return (await api.storage.local.get('stats')).stats; },
+  // Answer first: a question that gets no answer is asked again.
+  restart() { setTimeout(restart, 50); },
+  async stats() { await flush(); return saved('stats'); },
   async clearStats() { await flush(); await api.storage.local.remove('stats'); },
   filters: m => saveFilters(m.text),
   addList: m => addList(m.url),
@@ -109,7 +112,7 @@ const content = {
   generic, procedural: (m, s) => procedural(s),
   async insertCSS(m, s) { await insert(s, String(m.css)); },
   async removeCSS(m, s) { await api.scripting.removeCSS({ target: { tabId: s.tab.id, frameIds: [s.frameId] }, css: String(m.css), origin: 'USER' }).catch(() => {}); },
-  async hide(m) { const line = String(m.line).replace(/[\r\n]/g, ' '); if (!/^[^#\s]+##[^+^]/.test(line)) return; await saveFilters(old => old.split('\n').includes(line.trim()) ? old : (old.trimEnd() + '\n' + line).trim() + '\n'); },
+  async hide(m) { const line = String(m.line).replace(/[\r\n]/g, ' '); if (!/^[^#\s]+##[^+^]/.test(line)) throw new Error('line'); await saveFilters(old => old.split('\n').includes(line.trim()) ? old : (old.trimEnd() + '\n' + line).trim() + '\n'); },
   async sponsor(m, s) { const n = Math.min(3600, Math.max(0, Math.round(+m.sec || 0))); count('s', n); const t = await tab(s.tab.id); if (t) t.skipped += n; },
   async consentOn(m, x) { const c = await getCfg(); return { on: isOn(c) && c.cookies && !inList(hostOf(x.tab.url ?? ''), [...c.off, ...c.soft]) }; },
   async refused(m, x) { refused(x); },

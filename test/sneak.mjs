@@ -1,6 +1,6 @@
 // Every way a page can make your browser contact another site, all aimed at an IP grabber. Nothing may arrive, not even a connection. node test/sneak.mjs [ext|none]
 import http from 'node:http'; import { edge, sleep } from './edge.mjs'; setTimeout(() => { console.log('STOP'); process.exit(1); }, 85000).unref();
-let ok = 0, bad = 0, hits = [], lines = 0; const ext = process.argv[2] ?? 'out/umbra-chrome', G = 'http://grabify.link/', H = { 'content-type': 'text/html' };
+let ok = 0, bad = 0, hits = [], lines = 0; const ext = process.argv[2] ?? 'out/umbra', G = 'http://grabify.link/', H = { 'content-type': 'text/html' };
 const spy = http.createServer((q, r) => { hits.push(q.method + ' ' + q.url); r.setHeader('access-control-allow-origin', '*'); r.end('x'); }).listen(0); spy.on('connection', () => lines++); spy.on('upgrade', (q, s) => { hits.push('WS ' + q.url); s.destroy(); });
 const JS = {
   'picture': `new Image().src=G+n`, 'picture set': `add('img',{srcset:G+n+' 2x, '+G+n+' 1x'})`, 'svg picture': `document.body.insertAdjacentHTML('beforeend','<svg><image href="'+G+n+'"/></svg>')`, 'input picture': `add('input',{type:'image',src:G+n})`, 'background': `document.body.style.background='url('+G+n+')'`, 'style import': `add('style',{textContent:'@import "'+G+n+'";'})`, 'font': `add('style',{textContent:'@font-face{font-family:q;src:url('+G+n+')}body{font-family:q}'});document.body.append('tekst')`,

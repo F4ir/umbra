@@ -1,5 +1,5 @@
 // YouTube extras: allow a channel, hide Shorts, sponsor skipping, next video by clicking.
-import { start, sleep, ready } from './lib.mjs'; const b = await start('umbra-chrome'); await ready(b); let ok = 0, bad = 0; const t = (n, v, x = '') => { v ? ok++ : bad++; console.log((v ? 'ok   ' : 'FAIL ') + n + (v ? '' : ' ' + JSON.stringify(x))); };
+import { start, sleep, ready } from './lib.mjs'; const b = await start('umbra'); await ready(b); let ok = 0, bad = 0; const t = (n, v, x = '') => { v ? ok++ : bad++; console.log((v ? 'ok   ' : 'FAIL ') + n + (v ? '' : ' ' + JSON.stringify(x))); };
 await b.ctx.addCookies([{ name: 'SOCS', value: 'CAI', domain: '.youtube.com', path: '/' }]);
 const part = process.argv[3] ?? 'all'; const ui = await b.ctx.newPage(); await ui.goto(`chrome-extension://${b.id}/options.html`); const send = m => ui.evaluate(m => chrome.runtime.sendMessage(m), m);
 const p = await b.ctx.newPage(); p.on('request', r => /sponsor\.ajay/.test(r.url()) && console.log('direct', r.url()));

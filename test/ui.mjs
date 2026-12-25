@@ -1,5 +1,5 @@
 // Screens in all states, and the daily update.
-import { start, sleep, ready } from './lib.mjs'; const b = await start('umbra-chrome', { ctx: { deviceScaleFactor: 1 } }); await ready(b); const errs = [];
+import { start, sleep, ready } from './lib.mjs'; const b = await start('umbra', { ctx: { deviceScaleFactor: 1 } }); await ready(b); const errs = [];
 const ui = await b.ctx.newPage(); ui.on('pageerror', e => errs.push(e.message)); await ui.goto(`chrome-extension://${b.id}/options.html#app`); const send = m => ui.evaluate(m => chrome.runtime.sendMessage(m), m);
 const t0 = Date.now(), u = await send({ what: 'update' }); console.log('update', JSON.stringify(u), Date.now() - t0 + 'ms', await b.sw.evaluate(async () => (await chrome.declarativeNetRequest.getDynamicRules()).length + ' dynamic')); console.log('again', JSON.stringify(await send({ what: 'update' })));
 // some history for the graph

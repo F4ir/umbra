@@ -1,5 +1,5 @@
 // Which ad and tracker requests really get through, with type and size?
 import fs from 'node:fs'; import { start, sleep, ready } from './lib.mjs'; const name = process.argv[2], b = await start(name); if (name.startsWith('umbra')) await ready(b); else await sleep(7000);
-const k = JSON.parse(fs.readFileSync('umbra-chrome/data/kinds.json')), bad = new Set([...k.ads, ...k.track]), isBad = h => { for (let x = h; x.includes('.'); x = x.slice(x.indexOf('.') + 1)) if (bad.has(x)) return x; return ''; };
+const k = JSON.parse(fs.readFileSync('umbra/data/kinds.json')), bad = new Set([...k.ads, ...k.track]), isBad = h => { for (let x = h; x.includes('.'); x = x.slice(x.indexOf('.') + 1)) if (bad.has(x)) return x; return ''; };
 for (const u of process.argv.slice(3)) { const p = await b.ctx.newPage(), m = new Map(); p.on('response', r => { const x = new URL(r.url()), d = isBad(x.hostname); if (d && r.status() !== 0) { const key = `${r.request().resourceType()} ${r.status()} ${x.hostname}${x.pathname.slice(0, 40)}${r.fromServiceWorker() ? ' SW' : ''} [${d}]`; m.set(key, (m.get(key) ?? 0) + 1); } }); await p.goto('https://' + u, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {}); await sleep(7000); console.log(`${name} ${u}\n   ` + [...m].map(([a, n]) => n + 'x ' + a).join('\n   ')); await p.close(); }
 await b.stop();

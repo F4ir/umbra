@@ -1,6 +1,6 @@
 // Rare corners of the browser that also fetch something, all aimed at an IP grabber. Nothing may arrive. node test/rare.mjs [ext|none]
 import http from 'node:http'; import { edge, sleep } from './edge.mjs'; setTimeout(() => { console.log('STOP'); process.exit(1); }, 85000).unref();
-let ok = 0, bad = 0, hits = [], lines = 0; const ext = process.argv[2] ?? 'out/umbra-chrome', none = ext === 'none', G = 'http://grabify.link/', H = { 'content-type': 'text/html' };
+let ok = 0, bad = 0, hits = [], lines = 0; const ext = process.argv[2] ?? 'out/umbra', none = ext === 'none', G = 'http://grabify.link/', H = { 'content-type': 'text/html' };
 const spy = http.createServer((q, r) => { hits.push(q.method + ' ' + q.url); r.setHeader('access-control-allow-origin', '*'); r.setHeader('content-type', q.url.includes('json') ? 'application/json' : 'text/plain'); r.end('{}'); }).listen(0); spy.on('connection', () => lines++); spy.on('upgrade', (q, s) => { hits.push('WS ' + q.url); s.destroy(); });
 const svg = x => `document.body.insertAdjacentHTML('beforeend','<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="50" height="50">${x}</svg>')`, css = x => `add('style',{textContent:'${x}'});add('p',{className:'q',textContent:'tekst'})`, html = x => `document.body.insertAdjacentHTML('beforeend','${x}')`, U = "'+G+n+'";
 const JS = {

@@ -3,6 +3,7 @@ import { api, day, hostOf, inList, isNl, isOn, PRIVATE, site } from '../../lib/s
 import { company } from '../../lib/companies.js';
 import { incognitoOn } from './incognito.js';
 import { getCfg } from './state.js';
+import { saved } from './saved.js';
 import { stopped } from './where.js';
 
 const tabs = new Map(); let ready;
@@ -28,7 +29,7 @@ export function flush() {
   const a = add; add = {};
   if (!Object.keys(a).length) return flushing;
   return flushing = flushing.then(async () => {
-    const { stats = { since: day(), total: {}, days: {}, who: {} } } = await api.storage.local.get('stats');
+    const stats = await saved('stats') ?? { since: day(), total: {}, days: {}, who: {} };
     const d = stats.days[day()] ??= {};
     for (const [k, v] of Object.entries(a)) if (k === 'who') for (const [n, x] of Object.entries(v)) stats.who[n] = (Object.hasOwn(stats.who, n) ? stats.who[n] : 0) + x;
       else { d[k] = (d[k] ?? 0) + v; stats.total[k] = (stats.total[k] ?? 0) + v; }

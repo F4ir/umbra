@@ -6,6 +6,7 @@ import { GRAB_NAME, HOME, SPY, TUNNEL } from '../../lib/grab.js';
 import { unmask } from '../../lib/unmask.js';
 import { data, getCfg } from './state.js';
 import { toast } from './toast.js';
+import { saved } from './saved.js';
 const T = {
   nl: { busy: 'Even kijken waar deze link heen gaat', busyT: 'Een andere dienst opent hem voor je. De site ziet jou niet.', to: h => `Deze link gaat naar ${h}`, stays: 'Deze link gaat nergens anders heen', home: 'Deze link blijft op je eigen netwerk', down: 'Dat is nu niet te zien', downT: 'Geen van de diensten kon de link openen. Hij is niet geopend.', off: 'Je hebt geen internet',
     grab: 'Let op: deze link is een IP-grabber. Hij slaat het adres op van wie hem opent.', spy: 'Let op: deze link laat iemand misschien zien wie hem opent.', bad: 'Niet openen: die site staat op een lijst met gevaarlijke sites.', fake: r => `Let op: dat adres lijkt op ${r}, maar het is een andere site.`, open: 'Openen', direct: 'Direct daarheen', close: 'Sluiten' },
@@ -15,7 +16,7 @@ const T = {
 const own = u => new RegExp(HOME).test(u) || !hostOf(u).includes('.') || /(^|\.)(localhost|local|lan|internal|home\.arpa)$/.test(hostOf(u)) || /^\[/.test(hostOf(u)) || /^0\./.test(hostOf(u));
 // What Umbra knows about an address: 'bad', 'grab', 'spy', 'fake' or ''.
 async function kind(url) {
-  const host = hostOf(url), names = chain(host), { dyn } = await api.storage.local.get('dyn'), any = list => { const s = new Set(list); return names.some(h => s.has(h)); };
+  const host = hostOf(url), names = chain(host), dyn = await saved('dyn'), any = list => { const s = new Set(list); return names.some(h => s.has(h)); };
   if (any(dyn?.docs ?? []) || any((await data('data/hosts.txt')).split('\n'))) return 'bad';
   if (any((await data('data/grab.txt')).split('\n')) || any(dyn?.grab ?? []) || new RegExp(GRAB_NAME, 'i').test(url)) return 'grab';
   if (any([...SPY, ...TUNNEL]) || /^[\d.]+$/.test(host)) return 'spy'; return fake(host) ? 'fake' : '';

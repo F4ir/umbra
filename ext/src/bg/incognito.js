@@ -1,12 +1,13 @@
 // Incognito mode in your normal browser. Everything stays as it is, only what comes in from now on is taken away again when you stop.
 import { api, hostOf, PRIVATE, site } from '../../lib/shared.js';
 import { change, getCfg } from './state.js';
+import { saved } from './saved.js';
 
 // What a site can put in the settings by itself, through a message on the page or a warning. It names sites, so it goes too.
 const LISTS = ['off', 'soft', 'dark', 'unlock', 'pops', 'locYes', 'locNo', 'grabOk', 'grabNo', 'fakeOk', 'pasteOk'];
 // { since, salt, cookies: {key: value}, firm: [site], lists, filters, was: {tab: url}, open: {tab: url}, sites: {origin: true when it was empty}, ending }. Old names are kept as a number only.
 let mem;
-const load = async () => mem ??= (await api.storage.local.get('incognito')).incognito ?? null;
+const load = async () => mem ??= await saved('incognito') ?? null;
 const keep = () => mem ? api.storage.local.set({ incognito: mem }) : api.storage.local.remove('incognito');
 let t; const save = () => { t ??= setTimeout(() => { t = undefined; if (mem) keep().catch(() => {}); }, 300); };
 let line = Promise.resolve(); const next = fn => { const p = line.then(fn); line = p.catch(() => {}); return p; };
