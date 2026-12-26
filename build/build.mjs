@@ -51,7 +51,12 @@ const STANDIN = `||imasdk.googleapis.com/js/sdkloader/ima3.js$script,redirect=go
 ||connect.facebook.net^$xhr,redirect=noop.txt
 @@||canyoublockit.com^$popup
 `;
-const OWN = { ads: STANDIN, privacy: THIRD, cookies: `${DPG}##+js(aeld, click, /isTrusted.*stopImmediatePropagation/)\n` };
+// The list only knows the English and German name of the AI overview. This looks at what it is, so it works in every language.
+const AI = `google.*###Odp5De:has([data-aioc])
+google.*##[role="listitem"]:has(a[href*="udm=50"])
+bing.com###b-scopeListItem-copilotsearch
+`;
+const OWN = { ai: AI, ads: STANDIN, privacy: THIRD, cookies: `${DPG}##+js(aeld, click, /isTrusted.*stopImmediatePropagation/)\n` };
 import { GRAB, GRAB_NAME, HOME, readGrab, SPY, TUNNEL } from '../ext/lib/grab.js';
 const grabbers = [...new Set([...readGrab(fs.readFileSync(path.join(root, 'build/grabbers.txt'), 'utf8')), ...readGrab(await getList(GRAB).catch(() => ''))])];
 const texts = {};
@@ -137,7 +142,7 @@ async function make(target) {
     esbuild.build({ ...common, entryPoints: [src('bg/main.js')], outfile: path.join(out, 'bg.js'), format: 'esm' }),
     esbuild.build({ ...common, entryPoints: [src('compile.js')], outfile: path.join(out, 'compile.js'), format: 'esm' }),
     esbuild.build({ ...common, entryPoints: { popup: src('ui/popup.js'), options: src('ui/options.js'), blocked: src('ui/blocked.js'), start: src('ui/start.js') }, outdir: out, format: 'iife' }),
-    esbuild.build({ ...common, entryPoints: { cosmetic: src('content/cosmetic.js'), picker: src('content/picker.js'), youtube: src('content/youtube.js'), dpg: src('content/dpg.js'), links: src('content/links.js'), privacy: src('content/privacy.js'), notify: src('content/notify.js'), unlock: src('content/unlock.js'), autoplay: src('content/autoplay.js'), clicks: src('content/clicks.js'), geo: src('content/geo.js'), geoask: src('content/geoask.js'), windows: src('content/windows.js'), paste: src('content/paste.js'), pasteask: src('content/pasteask.js'), first: src('content/first.js') }, outdir: path.join(out, 'content'), format: 'iife' }),
+    esbuild.build({ ...common, entryPoints: { cosmetic: src('content/cosmetic.js'), picker: src('content/picker.js'), youtube: src('content/youtube.js'), dpg: src('content/dpg.js'), links: src('content/links.js'), results: src('content/results.js'), privacy: src('content/privacy.js'), notify: src('content/notify.js'), unlock: src('content/unlock.js'), autoplay: src('content/autoplay.js'), clicks: src('content/clicks.js'), geo: src('content/geo.js'), geoask: src('content/geoask.js'), windows: src('content/windows.js'), paste: src('content/paste.js'), pasteask: src('content/pasteask.js'), first: src('content/first.js') }, outdir: path.join(out, 'content'), format: 'iife' }),
   ]);
   // After an update a page that was still open keeps its old scripts. Those may not fill the error list.
   const quiet = (s, n) => { const x = s.split('chrome.runtime.sendMessage('); if (x.length !== n + 1) throw new Error('other messages than expected: ' + (x.length - 1)); return x.join('(async m => { try { return await chrome.runtime.sendMessage(m); } catch { } })('); };

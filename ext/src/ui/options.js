@@ -60,7 +60,8 @@ const pageBlock = () => [
 const pageCalm = () => [
   ...top('calm'),
   opts(t.c_look, '', flip('cookies', t.cookies, t.cookiesH), group('popups', t.popups, t.popupsH), opt(t.notify, t.notifyH, toggle(cfg.notify, t.notify, v => set({ notify: v, groups: { notify: v } })))),
-  opts(t.c_parts, t.c_partsH, flip('autoplay', t.autoplay, t.autoplayH), group('social', t.social, t.socialH), group('chat', t.chat, t.chatH), group('ai', t.ai, t.aiH)),
+  opts(t.c_parts, t.c_partsH, flip('autoplay', t.autoplay, t.autoplayH), group('social', t.social, t.socialH), group('chat', t.chat, t.chatH)),
+  opts(t.c_search, '', flip('results', t.results, t.resultsH), group('ai', t.ai, t.aiH)),
 ];
 const pagePrivacy = () => [
   ...top('privacy'),
@@ -91,7 +92,7 @@ function pageSites() {
   const input = h('input', { type: 'text', placeholder: t.sitePh, 'aria-label': t.addSite, autocomplete: 'off', spellcheck: false });
   const add = async e => { e.preventDefault(); const x = cleanHost(input.value); if (!x || !x.includes('.')) { say('site', t.badSite, 'bad'); return; } delete notes.site; cfg = await send({ what: 'site', host: x, off: true }); draw(); document.querySelector('main input')?.focus(); };
   const lists = (title, all) => { const some = all.filter(([k]) => cfg[k].length); return some.length ? [h('h2.part', title), some.map(([k, n, x]) => h('.card', h('h2', n), h('p', x), h('.items', cfg[k].toSorted().map(d => h('.item', h('span', d), h('button.btn.bare', { type: 'button', onclick: async () => { await set({ [k]: cfg[k].filter(y => y !== d) }); draw(); } }, t.remove))))))] : []; };
-  const more = [...lists(t.c_allow, [['pops', t.popsT, t.popsTH], ['locYes', t.locYes, t.locYesH], ['locNo', t.locNo, t.locNoH], ['grabOk', t.grabOk, t.grabOkH], ['grabNo', t.grabNo, t.grabNoH], ['fakeOk', t.fakeOk, t.fakeOkH], ['pasteOk', t.pasteOk, t.pasteOkH]]), ...lists(t.c_page, [['soft', t.softT, t.softTH], ...(STORE ? [] : [['dark', t.darkPage, t.darkT], ['unlock', t.unlock, t.unlockT]])])];
+  const more = [...lists(t.c_allow, [['pops', t.popsT, t.popsTH], ['locYes', t.locYes, t.locYesH], ['locNo', t.locNo, t.locNoH], ['grabOk', t.grabOk, t.grabOkH], ['grabNo', t.grabNo, t.grabNoH], ['fakeOk', t.fakeOk, t.fakeOkH], ['pasteOk', t.pasteOk, t.pasteOkH]]), ...lists(t.c_page, [['noHits', t.noHits, t.noHitsH], ['soft', t.softT, t.softTH], ...(STORE ? [] : [['dark', t.darkPage, t.darkT], ['unlock', t.unlock, t.unlockT]])])];
   return [...top('sites'), h('.card', h('h2', t.sitesT), h('p', t.sitesH),
     cfg.off.length ? h('.items', cfg.off.toSorted().map(x => h('.item', h('span', x), h('button.btn.bare', { type: 'button', onclick: async () => { cfg = await send({ what: 'site', host: x, off: false }); draw(); } }, t.remove)))) : h('p.empty', t.sitesNone),
     h('form.form', { onsubmit: add }, input, h('button.btn', { type: 'submit' }, t.add)), msg('site')), ...(more.length ? more : [h('p.note', t.sitesMore)])];

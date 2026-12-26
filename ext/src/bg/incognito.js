@@ -4,7 +4,7 @@ import { change, getCfg } from './state.js';
 import { saved } from './saved.js';
 
 // What a site can put in the settings by itself, through a message on the page or a warning. It names sites, so it goes too.
-const LISTS = ['off', 'soft', 'dark', 'unlock', 'pops', 'locYes', 'locNo', 'grabOk', 'grabNo', 'fakeOk', 'pasteOk'];
+const LISTS = ['off', 'soft', 'dark', 'unlock', 'pops', 'locYes', 'locNo', 'grabOk', 'grabNo', 'fakeOk', 'pasteOk', 'noHits'];
 // { since, salt, cookies: {key: value}, firm: [site], lists, filters, was: {tab: url}, open: {tab: url}, sites: {origin: true when it was empty}, ending }. Old names are kept as a number only.
 let mem;
 const load = async () => mem ??= await saved('incognito') ?? null;
@@ -70,7 +70,7 @@ export const stopIncognito = (done, again = false) => next(async () => {
   await sleep(500); await wipe(m);
   // A page can write something while it closes.
   await sleep(1500); await wipe(m);
-  await change(c => { for (const k of LISTS) c[k] = c[k].filter(x => m.lists[k].includes(x)); });
+  await change(c => { for (const k of LISTS) c[k] = c[k].filter(x => (m.lists[k] ?? c[k]).includes(x)); });
   const { filters } = await getCfg(); mem = null; await keep();
   await done(filters === m.filters ? null : m.filters);
 });

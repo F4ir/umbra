@@ -28,6 +28,10 @@ Most ad blockers keep their best parts for a paid version, or let some ads throu
 - Redirects to ad sites, also through a detour. Do you go to such a site yourself? Then it just opens.
 - Sites hardly notice there is a blocker, so you rarely get asked to turn it off.
 
+**Search results**
+- Tired of the same site in every search? Point at a result in Google, Bing or DuckDuckGo and click the eye next to it. You will not see that site there again. A line above the results says how many are hidden, and you can always bring them back.
+- AI overviews and AI buttons can go too, also when your Google is not in English. That is a switch in the settings.
+
 **IP grabbers**
 - Someone sends you a link, you click it, and they have your IP address. Umbra stops links like Grabify and IPLogger before your browser connects to them.
 - Also works through short links, and for hidden pictures on other pages.

@@ -4,7 +4,7 @@ Umbra collects nothing about you. There is no account, no server of Umbra, no st
 
 ## What stays in your browser
 
-Your settings, your own rules, the sites you allow and the counters in the overview. You can clear the counters in the settings. Removing Umbra removes all of it.
+Your settings, your own rules, the sites you allow, the sites you hide from search results and the counters in the overview. You can clear the counters in the settings. Removing Umbra removes all of it.
 
 ## When Umbra goes online
 

@@ -1,4 +1,4 @@
-import { CATS, api, hostOf, inList, isNl, isOn, noWww, withDefaults, PRIVATE } from '../../lib/shared.js';
+import { CATS, api, cleanHost, hostOf, inList, isNl, isOn, noWww, withDefaults, PRIVATE } from '../../lib/shared.js';
 import { change, data, getCfg, onCfg } from './state.js';
 import { allowOnce, applyRules, chosen, forget, noRoom, tidy, watchOnce } from './rules.js';
 import { applyPrivacy, applyScripts } from './scripts.js';
@@ -10,6 +10,7 @@ import { consent, isConsent, refused } from './consent.js';
 import { checkYoutube, fine, trouble, ytState } from './youtube.js';
 import { cleanLink } from '../../lib/clean.js';
 import { fake } from '../../lib/fake.js';
+import { engine } from '../../lib/search.js';
 import { watchFake } from './fake.js';
 import { openLink, whereTo } from './linkcheck.js';
 import { pasteAsk, pasted } from './paste.js';
@@ -73,7 +74,7 @@ const page = {
     if (Array.isArray(m.cfg.grabOk) && !PRIVATE) { const gone = (await getCfg()).grabOk.filter(x => !m.cfg.grabOk.includes(x)).map(x => x.split('/')[0]); if (gone.length) await forget(gone.flatMap(x => ['http://' + x, 'https://' + x])); }
     await change(c => { for (const [k, v] of Object.entries(m.cfg)) c[k] = k === 'yt' || k === 'groups' ? { ...c[k], ...v } : v; });
     const k = Object.keys(m.cfg);
-    if (k.some(x => !['theme', 'accent', 'badge', 'lang', 'welcomed'].includes(x))) await applyAll(); else { if (k.includes('badge')) await icons(); if (k.includes('lang')) await menus(); }
+    if (k.some(x => !['theme', 'accent', 'badge', 'lang', 'welcomed', 'noHits'].includes(x))) await applyAll(); else { if (k.includes('badge')) await icons(); if (k.includes('lang')) await menus(); }
     return getCfg();
   },
   ytNow: () => checkYoutube(),
@@ -107,12 +108,18 @@ const page = {
   async anyway(m, s) { await allowOnce(m.host, s.tab.id, m.keep ? '' : m.origin, m.ad); if (m.keep && m.fake) await change(c => { if (!c.fakeOk.includes(m.keep)) c.fakeOk.push(m.keep); }); else if (m.keep) remember(m.keep, true).catch(() => {}); },
   async refuse(m) { await remember(m.keep, false); },
 };
+const noHitsHere = async () => (await api.storage.session.get('noHits')).noHits ?? [];
 // Messages from a web page's scripts: only these, and only about the page itself.
 const content = {
   generic, procedural: (m, s) => procedural(s),
   async insertCSS(m, s) { await insert(s, String(m.css)); },
   async removeCSS(m, s) { await api.scripting.removeCSS({ target: { tabId: s.tab.id, frameIds: [s.frameId] }, css: String(m.css), origin: 'USER' }).catch(() => {}); },
   async hide(m) { const line = String(m.line).replace(/[\r\n]/g, ' '); if (!/^[^#\s]+##[^+^]/.test(line)) throw new Error('line'); await saveFilters(old => old.split('\n').includes(line.trim()) ? old : (old.trimEnd() + '\n' + line).trim() + '\n'); },
+  // A site you no longer want between your search results. From a private window that is known until the browser closes and never saved.
+  async noHit(m, s) { const h = cleanHost(String(m.host ?? '')); if (!h.includes('.') || !engine(hostOf(s.url ?? ''))) return { ok: false }; const put = l => [...l.filter(x => x !== h), ...(m.on ? [h] : [])];
+    if (s.tab.incognito) await api.storage.session.set({ noHits: put(await noHitsHere()) }); else await change(c => { c.noHits = put(c.noHits); }); return { ok: true };
+  },
+  noHits: async (m, s) => s.tab.incognito ? await noHitsHere() : [],
   async sponsor(m, s) { const n = Math.min(3600, Math.max(0, Math.round(+m.sec || 0))); count('s', n); const t = await tab(s.tab.id); if (t) t.skipped += n; },
   async consentOn(m, x) { const c = await getCfg(); return { on: isOn(c) && c.cookies && !inList(hostOf(x.tab.url ?? ''), [...c.off, ...c.soft]) }; },
   async refused(m, x) { refused(x); },
