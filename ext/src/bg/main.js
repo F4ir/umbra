@@ -1,4 +1,4 @@
-import { api, hostOf, inList, isNl, isOn, noWww, withDefaults, PRIVATE } from '../../lib/shared.js';
+import { CATS, api, hostOf, inList, isNl, isOn, noWww, withDefaults, PRIVATE } from '../../lib/shared.js';
 import { change, data, getCfg, onCfg } from './state.js';
 import { allowOnce, applyRules, chosen, forget, noRoom, tidy, watchOnce } from './rules.js';
 import { applyPrivacy, applyScripts } from './scripts.js';
@@ -121,10 +121,12 @@ const content = {
   async where(m, s) { await answer(m, s); },
   async adskip() { count('y'); },
   first: (m, s) => firstLook(m.empty, s), paste: pasteAsk, pasted, openLink, async closed() {},
+  async found(m, s) { const t = await tab(s.tab.id); if (t && !s.frameId) t.found = m.n === null ? undefined : { n: +m.n || 0, off: CATS.filter(c => m.off?.includes?.(c)) }; },
   async segments(m) {
-    const c = await getCfg(); if (!isOn(c) || !c.yt.sponsor || !c.yt.cats.length || !/^[0-9a-f]{4}$/.test(m.prefix)) return [];
-    const r = await fetch(`https://sponsor.ajay.app/api/skipSegments/${m.prefix}?categories=${encodeURIComponent(JSON.stringify(c.yt.cats))}&actionTypes=${encodeURIComponent('["skip"]')}`, { credentials: 'omit' }).catch(() => null);
-    return r?.ok ? r.json() : [];
+    const c = await getCfg(); if (!isOn(c) || !c.yt.sponsor || !/^[0-9a-f]{4}$/.test(m.prefix)) return [];
+    const r = await fetch(`https://sponsor.ajay.app/api/skipSegments/${m.prefix}?categories=${encodeURIComponent(JSON.stringify(CATS))}&actionTypes=${encodeURIComponent('["skip"]')}`, { credentials: 'omit' }).catch(() => null);
+    // Nothing known is an answer (404), no answer is not: then the page asks again.
+    return r?.ok ? r.json().catch(() => null) : r?.status === 404 ? [] : null;
   },
   async yt() { const c = await getCfg(), { r, t, calm } = await ytState(); return { on: isOn(c) && c.yt.on, nl: isNl(c), ...c.yt, channels: c.channels, rules: { r, t, calm } }; },
   async trouble(m) { return m.why === 'ad' || m.why === 'stuck' ? trouble(m.why) : {}; },

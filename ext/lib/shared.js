@@ -9,6 +9,8 @@ export function bucketOf(host) { let h = 5381; for (let i = 0; i < host.length; 
 export function chain(host) { const out = [host]; for (let i = host.indexOf('.'); i > 0; i = host.indexOf('.', i + 1)) out.push(host.slice(i + 1)); return out; }
 export function entities(host) { const out = []; for (let h of chain(host)) for (let i = h.lastIndexOf('.'); i > 0; i = h.lastIndexOf('.')) { h = h.slice(0, i); out.push(h + '.*'); } return [...new Set(out)]; }
 export const inList = (host, list) => !!host && list.some(h => host === h || host.endsWith('.' + h));
+// What SponsorBlock knows of a video, by kind.
+export const CATS = ['sponsor', 'selfpromo', 'interaction', 'intro', 'preview', 'outro', 'filler', 'music_offtopic'];
 export const hostOf = url => { try { const u = new URL(url); return /^(https?|wss?):$/.test(u.protocol) ? u.hostname.replace(/\.$/, '') : ''; } catch { return ''; } };
 export const noWww = h => h.replace(/^www\./, '');
 
@@ -35,7 +37,7 @@ const same = (d, v) => { const o = { ...d }; if (isObj(v)) for (const k in d) if
 const CHECK = {
   ...Object.fromEntries(['off', 'soft', 'dark', 'unlock', 'pops', 'locYes', 'locNo', 'fakeOk', 'pasteOk'].map(k => [k, v => list(v, okHost)])), grabOk: v => list(v, okLink), grabNo: v => list(v, okLink),
   groups: v => Object.fromEntries(Object.entries(isObj(v) ? v : {}).filter(x => typeof x[1] === 'boolean')),
-  yt: v => { const o = same(defaults.yt, v); o.cats = list(o.cats, x => ['sponsor', 'selfpromo', 'interaction', 'intro', 'outro', 'music_offtopic'].includes(x)); if (!/^(hd\d+)?$/.test(o.quality)) o.quality = ''; return o; },
+  yt: v => { const o = same(defaults.yt, v); o.cats = list(o.cats, x => CATS.includes(x)); if (!/^(hd\d+)?$/.test(o.quality)) o.quality = ''; return o; },
   channels: v => list(v, x => isObj(x) && text(x.id) && text(x.name)),
   lists: v => { const seen = new Set(); return list(v, x => isObj(x) && text(x.url) && /^https?:\/\/./.test(x.url) && !seen.has(x.url) && seen.add(x.url)).map(x => ({ url: x.url, name: text(x.name) ? x.name : x.url, on: x.on !== false, count: +x.count || 0, time: +x.time || 0 })); },
   pauseUntil: v => v > 0 && v < Date.now() + 2 * 864e5 ? +v : 0, theme: v => ['dark', 'light', 'auto'].includes(v) ? v : 'dark', lang: v => ['nl', 'en'].includes(v) ? v : '',

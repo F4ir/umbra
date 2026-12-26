@@ -65,7 +65,7 @@ function draw() {
     h('div', on ? [h('b', num(data.blocked ?? 0)), h('small', t.blockedN)] : !all || off ? t.turnOn : may ? '' : t.mayGo)),
     h('h1', !all ? (cfg.on ? t.paused : t.allOff) : hst || t.nothing), !all ? h('p.mut', cfg.on ? t.until(new Date(cfg.pauseUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) : '') : hst ? h('div.st' + (off || !may ? '.off' : ''), !may ? t.may : off ? t.offHere : inList(hst, cfg.soft) ? t.softHere : t.onHere) : h('p.mut', t.nothingHint));
   const facts = [];
-  if (on) { if (data.cookie) facts.push(t.cookieNo(data.cookie)); if (data.popups) facts.push(t.popupNo(data.popups)); if (data.skipped) facts.push(t.sponsorNo(time(data.skipped))); }
+  if (on) { if (data.cookie) facts.push(t.cookieNo(data.cookie)); if (data.popups) facts.push(t.popupNo(data.popups)); if (data.skipped) facts.push(t.sponsorNo(time(data.skipped))); const f = data.found; if (f) facts.push(f.n ? t.foundN(f.n) : f.off.length ? t.foundOff(f.off.map(c => t['cat_' + c] ?? c).join(', ')) : t.foundNo); }
   const rows = on ? gs.flatMap(g => {
     const ex = open.has(g.c);
     const row = h('button.row', { type: 'button', 'aria-expanded': String(ex), onclick: () => { ex ? open.delete(g.c) : open.add(g.c); draw(); } }, h('i.dot', { style: `background:${color(g.c)}` }), h('span', t['cat_' + g.c]), g.b ? h('b', num(g.b)) : h('span.mut', { style: 'flex:none' }, t.passedN(num(g.a))), icon('chev'));
@@ -75,12 +75,12 @@ function draw() {
   const old = document.querySelector('.list')?.scrollTop ?? 0;
   // A browser never shows more than 600 pixels, so the big ring makes room for the tools.
   document.body.classList.toggle('low', on && menu === 'tools' || menu === 'inc');
-  document.body.classList.toggle('full', gs.length > 1 && !menu);
+  document.body.classList.toggle('full', gs.length > 1 && !menu); document.body.classList.toggle('tight', gs.length > 1 && !menu && on && !!channel && facts.length > 0);
   document.body.replaceChildren(...[
     h('header', eclipse(26), h('span', 'Umbra', h('small.by', 'made by F4ir')), h('button.btn.bare', { type: 'button', title: t.dash, 'aria-label': t.dash, onclick: () => page('home') }, icon('chart')), h('button.btn.bare', { type: 'button', title: t.settings, 'aria-label': t.settings, onclick: () => page('block') }, icon('gear'))),
     news ? h('button.upd', { type: 'button', onclick: () => page('app') }, h('span', t.nvYes(news)), h('b', t.nvOpen)) : '',
     hero, may ? '' : h('section.help', h('p', t.mayH), h('.two', h('button.btn.go', { type: 'button', onclick: allow }, t.mayGo))), facts.length ? h('.facts', facts.map(f => h('span', f))) : '',
-    on && channel && !['tools', 'help'].includes(menu) ? h('section', h('.row', h('span', t.channel(channel.name), h('small', t.channelHint)), toggle(cfg.channels.some(c => c.id === channel.id), t.channel(channel.name), async v => { cfg = await send({ what: 'set', cfg: { channels: v ? [...cfg.channels, channel] : cfg.channels.filter(c => c.id !== channel.id) } }); reload(); }))) : '',
+    on && channel && !['tools', 'help'].includes(menu) ? h('section', h('.row.chan', { title: channel.name }, h('span', t.channel(channel.name), h('small', t.channelHint)), toggle(cfg.channels.some(c => c.id === channel.id), t.channel(channel.name), async v => { cfg = await send({ what: 'set', cfg: { channels: v ? [...cfg.channels, channel] : cfg.channels.filter(c => c.id !== channel.id) } }); reload(); }))) : '',
     on && menu === 'tools' ? tools() : on && menu === 'help' ? help() : on && menu === 'pause' ? '' : on ? h('section', rows.length ? h('.list', rows) : h('.row.mut', t.clean)) : off ? h('.facts', t.offHint) : '',
     ['tools', 'help'].includes(menu) ? '' : incog(),
     h('.acts', on ? h('button.btn', { type: 'button', onclick: async () => { await send({ what: 'pick', id: tab.id }); close(); } }, icon('target'), t.hidePart) : '',

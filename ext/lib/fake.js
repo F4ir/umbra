@@ -107,6 +107,8 @@ function like(word) {
   for (const n of NAMES) if (!BRANDS[n].plain && (n.length > 6 || SHORT.includes(n)) && Math.abs(n.length - latin.length) < 3 && apart(f, fold(n), n.length > 11 ? 2 : 1) <= (n.length > 11 ? 2 : 1)) return n;
   return '';
 }
+// Companies buy misspelled addresses themselves and send you on to the real site. Does this lead to the site it looks like?
+export const home = (host, to) => { const r = fake(host); return Object.entries(BRANDS).some(([n, b]) => b.hosts[0] === r && (chain(to).some(h => b.hosts.includes(h)) || !b.plain && site(to).split('.')[0] === n)); };
 // Is this address made to look like a well-known site? Gives the real one, or ''.
 export function fake(host) {
   host = noWww(host.toLowerCase()); if (!host.includes('.') || /^[\d.]+$/.test(host) || host.includes(':') || chain(host).some(h => OWN.has(h))) return '';

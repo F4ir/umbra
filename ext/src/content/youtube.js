@@ -78,14 +78,19 @@ import { tell } from './tell.js';
   };
 
   // Sponsors: SponsorBlock only gets the first 4 characters of a scrambled video id, so it cannot see what you watch.
-  let segs = [], segFor = '', undone = new Set(), drawn = '';
+  let segs = [], known = [], segFor = '', undone = new Set(), drawn = '', tries = 0, triedFor = ''; const found = (n, off) => { if (top && !loadedOff) tell({ what: 'found', n, off }); };
+  // Everything known about the video is fetched at once, so switching a kind on or off counts right away.
+  const pickSegs = () => {
+    drawn = ''; for (const x of document.querySelectorAll('.umbra-seg')) x.remove(); segs = known.filter(s => cfg.cats.includes(s.c));
+    found(segs.length, [...new Set(known.map(s => s.c))].filter(c => !cfg.cats.includes(c)));
+  };
   const loadSegs = async () => {
-    const id = videoId(); if (!cfg.sponsor || !id || id === segFor) return;
-    segFor = id; segs = []; undone = new Set(); drawn = ''; for (const x of document.querySelectorAll('.umbra-seg')) x.remove();
+    const id = videoId(); if (!cfg.sponsor || id === segFor) return;
+    if (triedFor !== id) tries = 0; triedFor = segFor = id; segs = []; known = []; undone = new Set(); drawn = ''; for (const x of document.querySelectorAll('.umbra-seg')) x.remove(); found(null); if (!id) return;
     const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)))].map(b => b.toString(16).padStart(2, '0')).join('');
-    const list = await tell({ what: 'segments', prefix: h.slice(0, 4) }).then(x => x ?? []);
-    if (segFor !== id || !Array.isArray(list)) return;
-    segs = (list.find(x => x.videoID === id)?.segments ?? []).map(s => ({ a: s.segment[0], b: s.segment[1], len: s.videoDuration })).filter(s => s.b - s.a > 1);
+    const list = await tell({ what: 'segments', prefix: h.slice(0, 4) }).then(x => x ?? null);
+    if (segFor !== id) return; if (!Array.isArray(list)) { if (tries++ < 3) setTimeout(() => { if (segFor === id) { segFor = '?'; loadSegs(); } }, 4000 * tries); return; }
+    tries = 0; known = (list.find(x => x.videoID === id)?.segments ?? []).map(s => ({ a: s.segment[0], b: s.segment[1], c: s.category, len: s.videoDuration })).filter(s => s.b - s.a > 1); pickSegs();
   };
   const draw = v => {
     if (!segs.length || !Number.isFinite(v.duration) || drawn === segFor) return;
@@ -94,7 +99,7 @@ import { tell } from './tell.js';
   };
   const toast = (s, v) => {
     const p = player(); if (!p) return; $('.umbra-toast', p)?.remove();
-    const t = document.createElement('div'); t.className = 'umbra-toast'; const x = document.createElement('span'); x.textContent = nl ? 'Sponsor overgeslagen' : 'Sponsor skipped';
+    const t = document.createElement('div'); t.className = 'umbra-toast'; const x = document.createElement('span'); x.textContent = (nl ? { sponsor: 'Sponsor', selfpromo: 'Eigen reclame', interaction: 'Oproep om te abonneren', intro: 'Intro', preview: 'Vooruitblik', outro: 'Aftiteling', filler: 'Opvulling', music_offtopic: 'Stuk zonder muziek' } : { sponsor: 'Sponsor', selfpromo: 'Self promotion', interaction: 'Reminder to subscribe', intro: 'Intro', preview: 'Preview', outro: 'Credits', filler: 'Filler', music_offtopic: 'Part without music' })[s.c] + (nl ? ' overgeslagen' : ' skipped');
     const b = document.createElement('button'); b.textContent = nl ? 'Toch bekijken' : 'Watch anyway'; b.onclick = e => { e.stopPropagation(); undone.add(s); v.currentTime = s.a; t.remove(); };
     t.append(x, b); p.append(t); setTimeout(() => t.remove(), 5000);
   };
@@ -115,9 +120,9 @@ import { tell } from './tell.js';
   addEventListener('yt-navigate-finish', nav, true); nav();
   // You change a setting while YouTube is open: it counts at once, without loading the page again.
   chrome.storage.onChanged.addListener(async (c, area) => {
-    if (area !== 'local' || !c.cfg) return; const x = await tell({ what: 'yt' }); if (!x) return; const { on, rules, nl: _, ...rest } = x, had = cfg.sponsor; Object.assign(cfg, rest);
+    if (area !== 'local' || !c.cfg) return; const x = await tell({ what: 'yt' }); if (!x) return; const { on, rules, nl: _, ...rest } = x, had = cfg.sponsor, cats = cfg.cats.join(); Object.assign(cfg, rest);
     const css = look(); if (st.textContent !== css) { st.textContent = css; dispatchEvent(new Event('resize')); } pass(); checked = '';
-    if (had !== cfg.sponsor) { segFor = drawn = ''; segs = []; for (const e of document.querySelectorAll('.umbra-seg')) e.remove(); loadSegs(); }
+    if (had !== cfg.sponsor) { segFor = '?'; known = []; if (cfg.sponsor) loadSegs(); else { segs = []; drawn = ''; for (const e of document.querySelectorAll('.umbra-seg')) e.remove(); found(null); } } else if (cats !== cfg.cats.join() && known.length) pickSegs();
   });
   const timer = setInterval(tick, 250);
 })();

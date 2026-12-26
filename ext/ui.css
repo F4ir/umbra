@@ -98,4 +98,5 @@ i.new{width:9px;height:9px;border-radius:50%;background:var(--ac);flex:none}.car
 
 /* A busy site: a smaller ring, so everything fits in the 600 pixels a browser shows. */
 .full .disc,.full .disc svg{width:102px;height:102px}.full .disc b{font-size:25px}.full .disc small{font-size:9px;margin-top:1px}.full .disc.off>div{font-size:11px;transform:translate(-9px,6px)}.full .hero{padding-top:6px;padding-bottom:8px}.full .list{max-height:166px}
+.tight .disc,.tight .disc svg{width:78px;height:78px}.tight .disc b{font-size:20px}.tight .disc small{display:none}.tight .hero{padding-top:2px;padding-bottom:5px}.tight .facts{padding-bottom:8px}.tight .chan>span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 
