@@ -1,6 +1,8 @@
 import { CATS, cleanHost, day, isOn } from '../../lib/shared.js';
 import { locale, num, t, time } from '../../lib/i18n.js';
 import { DOWNLOAD } from '../../lib/links.js';
+import { inside, keep, kept, may, own, replace } from '../../lib/folder.js';
+import { fetchNew } from '../../lib/renew.js';
 import { accents, eclipse, h, icon, look, s, send, toggle } from './base.js';
 
 let cfg, info, full = [], dyn, version, news, ytInfo, stats, query = '', days = 30, table = false, notes = {}, draft = null, welcome = false;
@@ -116,11 +118,30 @@ function pageLook() {
   ];
 }
 // A new version of Umbra itself. The filter rules do not need this, they come by themselves.
+// Umbra may only write in its own folder after you pointed at it. Firefox and Brave cannot do this at all, there it stays by hand.
+const ONE = !FIREFOX && typeof showDirectoryPicker === 'function' && !chrome.extension.inIncognitoContext;
+let folder, busy = false;
+async function pick() {
+  const x = await showDirectoryPicker({ id: 'umbra', mode: 'readwrite' }).catch(e => { throw e.name === 'AbortError' ? new Error('stop') : e; }); say('rn', t.rnLook); const dir = await inside(x); if (!dir) throw new Error('wrong');
+  folder = dir; await keep(dir);
+}
+async function renew(other) {
+  if (busy) return; busy = true; const v = news, step = x => say('rn', x);
+  try {
+    if (!folder || other === true) await pick(); else { if (!await may(folder)) throw new Error('no'); if (!await own(folder).catch(() => false)) { folder = undefined; await keep(); throw new Error('wrong'); } }
+    if (!v) { step(''); busy = false; draw(); return; }
+    step(t.rnGet(0)); const files = await fetchNew(v, n => step(t.rnGet(n)));
+    step(t.rnPut); await replace(folder, files);
+    step(t.rnAgain); await chrome.storage.local.set({ again: v }); await send({ what: 'restart' }); return;
+  } catch (e) { say('rn', e.message === 'stop' ? '' : e.name === 'NotAllowedError' ? t.rn_no : t['rn_' + e.message] ?? t.rn_bad, 'bad'); }
+  busy = false; draw();
+}
 function versionCard() {
   const see = async e => { e.currentTarget.disabled = true; say('nv', t.nvBusy); let good = true; try { await send({ what: 'newest' }); } catch { good = false; } await refresh(); say('nv', good ? news ? '' : t.nvNo : t.nvBad, good ? 'ok' : 'bad'); };
-  return h('.card.opts' + (news ? '.new' : ''), h('h2', news ? t.nvYes(news) : t.nv),
-    news ? [opt(t.nvZipT, t.nvZip, h('button.btn', { type: 'button', onclick: () => chrome.tabs.create({ url: DOWNLOAD }) }, t.nvGet)), FIREFOX ? null : opt(t.restartT, t.restartH, h('button.btn', { type: 'button', onclick: () => send({ what: 'restart' }) }, icon('reload'), t.restart))] : null,
-    h('.opt', h('div', h('b', t.version(version)), msg('nv')), h('button.btn', { type: 'button', onclick: see }, icon('reload'), t.nvLook)), flip('tellNew', t.nvTell, t.nvTellH));
+  const hand = news ? [opt(t.nvZipT, t.nvZip, h('button.btn', { type: 'button', onclick: () => chrome.tabs.create({ url: DOWNLOAD }) }, t.nvGet)), FIREFOX ? null : opt(t.restartT, t.restartH, h('button.btn', { type: 'button', onclick: () => send({ what: 'restart' }) }, icon('reload'), t.restart))] : null;
+  const one = ONE ? h('.opt', h('div', h('b', news ? t.rnT : t.rnF), h('p', folder ? news ? t.rnH : t.rnKnown : t.rnFirst), msg('rn')), h('button.btn' + (news ? '.go' : ''), { type: 'button', disabled: busy, onclick: () => renew(!news) }, folder ? news ? t.nvOpen : t.rnOther : t.rnPick)) : null;
+  return h('.card.opts' + (news ? '.new' : ''), h('h2', news ? t.nvYes(news) : t.nv), news ? one : null, news && one ? h('details.hand', h('summary', t.rnHand), hand) : hand,
+    h('.opt', h('div', h('b', t.version(version)), msg('nv')), h('button.btn', { type: 'button', onclick: see }, icon('reload'), t.nvLook)), news ? null : one, flip('tellNew', t.nvTell, t.nvTellH));
 }
 function pageApp() {
   const when = dyn?.time ? t.updLast(new Date(dyn.time).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })) : t.updNever(date(info.built, { day: 'numeric', month: 'long', year: 'numeric' }));
@@ -162,4 +183,4 @@ chrome.storage.onChanged.addListener((x, area) => {
 });
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => cfg && look(cfg));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && draft === null && !document.activeElement?.matches('input,textarea')) refresh(); });
-(async () => { welcome = location.hash === '#welkom'; await refresh(); if (cfg.welcomed) { if (welcome) { welcome = false; draw(); } } })();
+(async () => { welcome = location.hash === '#welkom'; if (ONE) folder = await kept(); await refresh(); if (location.search === '?new') { history.replaceState(null, '', location.pathname + location.hash); say(ONE ? 'rn' : 'nv', t.rnDone(version), 'ok'); } if (cfg.welcomed) { if (welcome) { welcome = false; draw(); } } })();

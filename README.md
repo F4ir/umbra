@@ -118,7 +118,9 @@ Download `Umbra-Firefox.zip`, unpack it and open `start-here.html` in Firefox. F
 **Updating**
 
 - Filter rules arrive by themselves, also for YouTube.
-- When there is a new version of Umbra, you get a message at the bottom right of your screen. Download the zip, unpack it over the old folder and click Restart under Updates and backup. Your settings are kept.
+- When there is a new version of Umbra, you get a message at the bottom right of your screen. Open Updates and backup in the settings and click Update. The first time you point at the folder Umbra is in, and your browser asks if Umbra may save there. After that it takes one click. Your settings are kept.
+- Every version is signed. Umbra checks that before it changes anything, so a download that does not come from the maker is refused.
+- By hand works too, and is the only way in Brave and Firefox, or when the folder is in AppData: download the zip, unpack it over the old folder and click Restart. One click works from version 1.11.0 on.
 
 ## How it keeps working
 
@@ -139,7 +141,7 @@ Umbra collects nothing, has no server and no account. The statistics stay in you
 | Where | Why |
 |---|---|
 | The filter lists | New rules, once a day and for YouTube every 3 hours |
-| GitHub | Once a day: is there a new version? You can turn this off |
+| GitHub | Once a day: is there a new version? You can turn this off. And the new version itself, when you click Update |
 | [SponsorBlock](https://sponsor.ajay.app) | Sponsor segments on YouTube. It gets a small piece of a code, so it cannot tell which video you watch |
 | unshorten.me, redirectcheck.org, domainee.dev or microlink.io | Only when you choose Do not allow for an IP grabber, or ask where a link goes. They get to see that link |
 
@@ -153,7 +155,7 @@ npm ci
 node build.mjs --fresh --zip
 ```
 
-The extensions end up in `out/umbra` and `out/umbra-firefox`. `--fresh` fetches the newest filter lists, `--zip` also makes the two zips for a release.
+The extensions end up in `out/umbra` and `out/umbra-firefox`. `--fresh` fetches the newest filter lists, `--zip` also makes the two zips for a release. `Umbra.sig`, the signature, is only made with the key of the maker. If you publish your own version, make your own key and put its public half in `ext/lib/key.js`.
 
 | Folder | What |
 |---|---|
@@ -184,6 +186,7 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | `test/private.mjs` | Is anything from a private window saved? |
 | `test/settings.mjs` | Does every switch in the settings work, and is nothing in there twice? |
 | `test/version.mjs` | Does Umbra say once that there is a new version? |
+| `test/renew.mjs` | Does updating with one click work, and does a fake, damaged or half download change nothing? |
 | `test/unmask.mjs` | Does an IP grabber see anything before you choose Allow? |
 | `test/services.mjs` | Do the link services keep your IP address to themselves? |
 | `test/where.mjs` | Does Umbra ask before a site learns where you are? |
@@ -192,6 +195,8 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | `test/redirect.mjs` | Are redirects to ads stopped? |
 | `test/chosen.mjs` | Does a site on the ad list just open when you go there yourself? |
 | `test/fake.mjs` | Do you get the warning on a fake site, and never on a normal one? |
+| `test/again.mjs` | Do you get it every time, also when the fake site sends you on? |
+| `test/skip.mjs` | Are the parts of a YouTube video that viewers marked skipped? |
 | `test/paste.mjs` | Can a page put a command on your clipboard without you knowing? |
 | `test/words.mjs` | Are fake addresses and commands recognised, and normal ones left alone? |
 | `test/whereto.mjs` | Does the link check give the right answer without opening the link? |

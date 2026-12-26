@@ -16,7 +16,7 @@ import { pasteAsk, pasted } from './paste.js';
 import { firstLook, incognito, startIncognito, stopIncognito, watchIncognito } from './incognito.js';
 import { checkSelf, loosen, restart } from './self.js';
 import { saved } from './saved.js';
-import { checkVersion, news, watchVersion } from './version.js';
+import { checkVersion, news, renewed, watchVersion } from './version.js';
 import { addList, afterInstall, removeList, saveFilters, takeJob, update } from './updates.js';
 const remember = async (x, yes) => { await change(c => { c.grabOk = c.grabOk.filter(y => y !== x); c.grabNo = c.grabNo.filter(y => y !== x); (yes ? c.grabOk : c.grabNo).push(x); }); await applyRules(); };
 
@@ -62,7 +62,7 @@ api.runtime.onInstalled.addListener(async d => { if (PRIVATE) return; loosen().c
   forget((await data('data/grab.txt')).split('\n').flatMap(x => ['http://' + x, 'https://' + x]));
   if (d.reason === 'install') api.tabs.create({ url: chrome.runtime.getURL('options.html#welkom') }); });
 api.runtime.onStartup.addListener(() => { if (!PRIVATE) { tidy(); setup(); stopIncognito(afterIncognito, true); } });
-if (PRIVATE) { icons(); menus(); } else checkSelf();
+if (PRIVATE) { icons(); menus(); } else { checkSelf(); renewed().catch(() => {}); }
 // A setting changed in a private window also counts here, and the other way round. Rules and page scripts are shared already.
 let soon; onCfg(() => { forgetHide(); clearTimeout(soon); soon = setTimeout(() => { icons(); applyPrivacy(); timers(); }, 200); });
 

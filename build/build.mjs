@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import * as esbuild from 'esbuild';
+import * as esbuild from 'esbuild'; import { sign } from './sign.mjs';
 import { groups } from './groups.mjs';
 import { download } from './get.mjs';
 import { place } from './place.mjs';
@@ -158,6 +158,8 @@ async function make(target) {
   }
   w('manifest.json', JSON.stringify(m, null, 2));
   w('LICENSE', fs.readFileSync(path.join(V, 'ubo/LICENSE.txt')));
+  // With this an update knows which files are its own.
+  const all = (d, r = '') => fs.readdirSync(path.join(d, r), { withFileTypes: true }).flatMap(e => e.isDirectory() ? all(d, r + e.name + '/') : [r + e.name]); w('data/files.json', [...all(out), 'data/files.json'].sort());
   const size = d => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
   log(`${target}: ${plain} rules, ${Object.values(regex).flat().length} regex, ${docs.length} unsafe sites, ${(size(out) / 1e6).toFixed(1)} MB`);
   return out;
@@ -172,5 +174,5 @@ if (process.argv.includes('--zip')) for (const o of outs) {
   fs.cpSync(o, path.join(tmp, name), { recursive: true, filter: f => path.basename(f) !== '_metadata' }); fs.rmSync(z, { force: true });
   // Windows has its own tar that can make a zip, the one from Git cannot.
   if (process.platform === 'win32') execFileSync(path.join(process.env.SystemRoot, 'System32/tar.exe'), ['-a', '-c', '-f', z, name], { cwd: tmp }); else execFileSync('zip', ['-qr', z, name], { cwd: tmp });
-  fs.rmSync(tmp, { recursive: true, force: true }); log(path.basename(z), version, (fs.statSync(z).size / 1e6).toFixed(1) + ' MB');
+  fs.rmSync(tmp, { recursive: true, force: true }); log(path.basename(z), version, (fs.statSync(z).size / 1e6).toFixed(1) + ' MB', name === 'Umbra' ? sign(z, version) ? 'signed' : 'NOT signed, no key' : '');
 }
