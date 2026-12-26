@@ -1,6 +1,6 @@
 import { CATS, cleanHost, day, isOn } from '../../lib/shared.js';
 import { locale, num, t, time } from '../../lib/i18n.js';
-import { DOWNLOAD } from '../../lib/links.js';
+import { DONATE, DOWNLOAD } from '../../lib/links.js';
 import { inside, keep, kept, may, own, replace } from '../../lib/folder.js';
 import { fetchNew } from '../../lib/renew.js';
 import { accents, eclipse, h, icon, look, s, send, toggle } from './base.js';
@@ -91,7 +91,7 @@ function pageSites() {
   const input = h('input', { type: 'text', placeholder: t.sitePh, 'aria-label': t.addSite, autocomplete: 'off', spellcheck: false });
   const add = async e => { e.preventDefault(); const x = cleanHost(input.value); if (!x || !x.includes('.')) { say('site', t.badSite, 'bad'); return; } delete notes.site; cfg = await send({ what: 'site', host: x, off: true }); draw(); document.querySelector('main input')?.focus(); };
   const lists = (title, all) => { const some = all.filter(([k]) => cfg[k].length); return some.length ? [h('h2.part', title), some.map(([k, n, x]) => h('.card', h('h2', n), h('p', x), h('.items', cfg[k].toSorted().map(d => h('.item', h('span', d), h('button.btn.bare', { type: 'button', onclick: async () => { await set({ [k]: cfg[k].filter(y => y !== d) }); draw(); } }, t.remove))))))] : []; };
-  const more = [...lists(t.c_allow, [['pops', t.popsT, t.popsTH], ['locYes', t.locYes, t.locYesH], ['locNo', t.locNo, t.locNoH], ['grabOk', t.grabOk, t.grabOkH], ['grabNo', t.grabNo, t.grabNoH], ['fakeOk', t.fakeOk, t.fakeOkH], ['pasteOk', t.pasteOk, t.pasteOkH]]), ...lists(t.c_page, [['soft', t.softT, t.softTH], ['dark', t.darkPage, t.darkT], ['unlock', t.unlock, t.unlockT]])];
+  const more = [...lists(t.c_allow, [['pops', t.popsT, t.popsTH], ['locYes', t.locYes, t.locYesH], ['locNo', t.locNo, t.locNoH], ['grabOk', t.grabOk, t.grabOkH], ['grabNo', t.grabNo, t.grabNoH], ['fakeOk', t.fakeOk, t.fakeOkH], ['pasteOk', t.pasteOk, t.pasteOkH]]), ...lists(t.c_page, [['soft', t.softT, t.softTH], ...(STORE ? [] : [['dark', t.darkPage, t.darkT], ['unlock', t.unlock, t.unlockT]])])];
   return [...top('sites'), h('.card', h('h2', t.sitesT), h('p', t.sitesH),
     cfg.off.length ? h('.items', cfg.off.toSorted().map(x => h('.item', h('span', x), h('button.btn.bare', { type: 'button', onclick: async () => { cfg = await send({ what: 'site', host: x, off: false }); draw(); } }, t.remove)))) : h('p.empty', t.sitesNone),
     h('form.form', { onsubmit: add }, input, h('button.btn', { type: 'submit' }, t.add)), msg('site')), ...(more.length ? more : [h('p.note', t.sitesMore)])];
@@ -119,7 +119,7 @@ function pageLook() {
 }
 // A new version of Umbra itself. The filter rules do not need this, they come by themselves.
 // Umbra may only write in its own folder after you pointed at it. Firefox and Brave cannot do this at all, there it stays by hand.
-const ONE = !FIREFOX && typeof showDirectoryPicker === 'function' && !chrome.extension.inIncognitoContext;
+const ONE = !FIREFOX && !STORE && typeof showDirectoryPicker === 'function' && !chrome.extension.inIncognitoContext;
 let folder, busy = false;
 async function pick() {
   const x = await showDirectoryPicker({ id: 'umbra', mode: 'readwrite' }).catch(e => { throw e.name === 'AbortError' ? new Error('stop') : e; }); say('rn', t.rnLook); const dir = await inside(x); if (!dir) throw new Error('wrong');
@@ -137,12 +137,15 @@ async function renew(other) {
   busy = false; draw();
 }
 function versionCard() {
+  // From a store the browser itself does the updates.
+  if (STORE) return h('.card.opts', h('.opt', h('div', h('b', t.version(version)), h('p', t.byStore))));
   const see = async e => { e.currentTarget.disabled = true; say('nv', t.nvBusy); let good = true; try { await send({ what: 'newest' }); } catch { good = false; } await refresh(); say('nv', good ? news ? '' : t.nvNo : t.nvBad, good ? 'ok' : 'bad'); };
   const hand = news ? [opt(t.nvZipT, t.nvZip, h('button.btn', { type: 'button', onclick: () => chrome.tabs.create({ url: DOWNLOAD }) }, t.nvGet)), FIREFOX ? null : opt(t.restartT, t.restartH, h('button.btn', { type: 'button', onclick: () => send({ what: 'restart' }) }, icon('reload'), t.restart))] : null;
   const one = ONE ? h('.opt', h('div', h('b', news ? t.rnT : t.rnF), h('p', folder ? news ? t.rnH : t.rnKnown : t.rnFirst), msg('rn')), h('button.btn' + (news ? '.go' : ''), { type: 'button', disabled: busy, onclick: () => renew(!news) }, folder ? news ? t.nvOpen : t.rnOther : t.rnPick)) : null;
   return h('.card.opts' + (news ? '.new' : ''), h('h2', news ? t.nvYes(news) : t.nv), news ? one : null, news && one ? h('details.hand', h('summary', t.rnHand), hand) : hand,
     h('.opt', h('div', h('b', t.version(version)), msg('nv')), h('button.btn', { type: 'button', onclick: see }, icon('reload'), t.nvLook)), news ? null : one, flip('tellNew', t.nvTell, t.nvTellH));
 }
+const donate = () => chrome.tabs.create({ url: DONATE });
 function pageApp() {
   const when = dyn?.time ? t.updLast(new Date(dyn.time).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })) : t.updNever(date(info.built, { day: 'numeric', month: 'long', year: 'numeric' }));
   const upd = async e => { const b = e.currentTarget; b.disabled = true; say('upd', t.updBusy); try { const r = await send({ what: 'update' }); say('upd', t.updDone(r.lines), 'ok'); } catch { say('upd', t.updBad, 'bad'); } await refresh(); };
@@ -151,6 +154,7 @@ function pageApp() {
   return [h('h1', t.nav_app), versionCard(),
     h('.card.opts', flip('updates', t.upd, t.updH), h('.opt', h('div', h('b', when), msg('upd')), h('button.btn', { type: 'button', onclick: upd }, icon('reload'), t.updNow))),
     h('.card', h('h2', t.backup), h('p', t.backupH), h('.chips', h('button.btn', { type: 'button', onclick: exp }, t.export), h('button.btn', { type: 'button', onclick: () => file.click() }, t.import), file), msg('bak')),
+    DONATE ? h('.card.opts', opt(t.give, t.giveH, h('button.btn', { type: 'button', onclick: donate }, icon('heart'), t.giveGo))) : null,
     h('.card', h('h2', t.about), h('p', t.aboutT), h('p.mut', t.aboutCredit)),
   ];
 }
@@ -170,7 +174,7 @@ function draw() {
   look(cfg); document.title = 'Umbra'; const p = now(), on = isOn(cfg), y = scrollY, typing = document.activeElement?.matches('.find');
   const search = h('input.find', { type: 'search', placeholder: t.find, 'aria-label': t.find, value: query, autocomplete: 'off', spellcheck: false, oninput: () => { query = search.value; document.querySelector('main').replaceWith(body(now())); for (const b of document.querySelectorAll('.nav')) if (query.trim()) b.removeAttribute('aria-current'); else if (b.dataset.id === now()) b.setAttribute('aria-current', 'page'); }, onkeydown: e => { if (e.key === 'Escape') { query = ''; draw(); } } });
   document.body.replaceChildren(h('.app', h('nav', h('.brand', eclipse(34, [], on), 'Umbra'), search, PAGES.map(([id, ic, part]) => [part ? h('.part', t[part]) : null, h('button.nav', { type: 'button', 'data-id': id, 'aria-current': id === p && !query.trim() ? 'page' : undefined, onclick: () => go(id) }, icon(ic), h('span', t['nav_' + id]), id === 'app' && news ? h('i.new', { title: t.nvYes(news) }) : null)]),
-    h('.power', h('span', on ? t.masterOn : cfg.on ? t.paused : t.masterOff), toggle(on, t.master, async v => { await set({ on: v, pauseUntil: 0 }); draw(); })), h('.by', 'made by F4ir')), body(p)));
+    h('.power', h('span', on ? t.masterOn : cfg.on ? t.paused : t.masterOff), toggle(on, t.master, async v => { await set({ on: v, pauseUntil: 0 }); draw(); })), h('.by', 'made by F4ir', DONATE ? [' · ', h('button.link', { type: 'button', onclick: donate }, t.give)] : null)), body(p)));
   scrollTo(0, y); if (typing) { search.focus(); search.setSelectionRange(query.length, query.length); }
 }
 async function refresh() { ({ cfg, info, dyn, version, news, full, yt: ytInfo } = await send({ what: 'get', full: true })); if (now() === 'home') stats = (await send({ what: 'stats' })) ?? undefined; if (stats && !stats.total) stats = undefined; draw(); }

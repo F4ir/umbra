@@ -1,4 +1,5 @@
 // Builds the extension: node build.mjs [--fresh] [--zip]
+// --store also makes a version for the Chrome Web Store: only the blocker, without the video tools and incognito mode, and without updating itself. The store does that.
 // --fresh downloads the newest filter lists first. --to <folder> only builds there, without touching the folder the browser uses.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,8 +57,11 @@ const grabbers = [...new Set([...readGrab(fs.readFileSync(path.join(root, 'build
 const texts = {};
 await Promise.all(groups.map(async g => { texts[g.id] = await Promise.all(g.urls.map(async url => ({ url, text: await getList(url) }))); }));
 
+// The parts that the version for the store does not have. What is left in their place does nothing.
+const LEFT = /[\\/]ext[\\/](src[\\/]bg[\\/](self|version|incognito)|src[\\/]ui[\\/]video|lib[\\/](folder|renew|links))\.js$/, KEEP = { DONATE: s => s.match(/export const DONATE = .*/)[0], NEWEST: () => `export const NEWEST = '';`, DOWNLOAD: () => `export const DOWNLOAD = '';` };
+const without = { name: 'without', setup(b) { b.onLoad({ filter: LEFT }, a => { const s = fs.readFileSync(a.path, 'utf8'); return { contents: [...s.matchAll(/^export (?:async )?(?:const|function) (\w+)/gm)].map(([, n]) => KEEP[n]?.(s) ?? `export const ${n} = async () => null;`).join('\n'), loader: 'js' }; }); } };
 async function make(target) {
-  const firefox = target === 'firefox';
+  const firefox = target === 'firefox', store = target === 'store';
   const out = path.join(work, target === 'chrome' ? 'umbra' : 'umbra-' + target);
   fs.rmSync(out, { recursive: true, force: true });
   const w = (f, d) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof d === 'string' || Buffer.isBuffer(d) ? d : JSON.stringify(d)); };
@@ -127,7 +131,7 @@ async function make(target) {
   for (const f of resources) fs.cpSync(path.join(V, 'ubo/src', f), path.join(out, f));
 
   // Code
-  const common = { bundle: true, minify: false, legalComments: 'none', charset: 'utf8', logLevel: 'error', target: firefox ? 'firefox128' : 'chrome121', define: { FIREFOX: String(firefox), KEY: JSON.stringify(KEY), ORDER: JSON.stringify(groups.map(g => [g.id, g.on])), GRABS: JSON.stringify({ name: GRAB_NAME, home: HOME, list: [...grabbers, ...SPY], tunnel: TUNNEL }) } };
+  const common = { bundle: true, minify: false, plugins: store ? [without] : [], legalComments: 'none', charset: 'utf8', logLevel: 'error', target: firefox ? 'firefox128' : 'chrome121', define: { FIREFOX: String(firefox), STORE: String(store), KEY: JSON.stringify(KEY), ORDER: JSON.stringify(groups.map(g => [g.id, g.on])), GRABS: JSON.stringify({ name: GRAB_NAME, home: HOME, list: [...grabbers, ...SPY], tunnel: TUNNEL }) } };
   const src = f => path.join(root, 'ext/src', f);
   await Promise.all([
     esbuild.build({ ...common, entryPoints: [src('bg/main.js')], outfile: path.join(out, 'bg.js'), format: 'esm' }),
@@ -158,6 +162,10 @@ async function make(target) {
   }
   w('manifest.json', JSON.stringify(m, null, 2));
   w('LICENSE', fs.readFileSync(path.join(V, 'ubo/LICENSE.txt')));
+  if (store) {
+    for (const f of ['start-here.html', 'start.js', 'content/dark.css', 'content/unlock.css', 'content/unlock.js', 'content/first.js']) fs.rmSync(path.join(out, f), { force: true });
+    m.permissions = m.permissions.filter(p => !['browsingData', 'cookies'].includes(p)); w('manifest.json', JSON.stringify(m, null, 2));
+  }
   // With this an update knows which files are its own.
   const all = (d, r = '') => fs.readdirSync(path.join(d, r), { withFileTypes: true }).flatMap(e => e.isDirectory() ? all(d, r + e.name + '/') : [r + e.name]); w('data/files.json', [...all(out), 'data/files.json'].sort());
   const size = d => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? size(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0);
@@ -165,14 +173,14 @@ async function make(target) {
   return out;
 }
 const outs = [];
-for (const t of ['chrome', 'firefox']) { const o = await make(t); outs.push(to ? o : place(o, path.join(root, 'out', path.basename(o)))); }
+for (const t of ['chrome', 'firefox', ...(process.argv.includes('--store') ? ['store'] : [])]) { const o = await make(t); outs.push(to ? o : place(o, path.join(root, 'out', path.basename(o)))); }
 if (!to) fs.rmSync(work, { recursive: true, force: true });
 // The two files people download, each with one folder in it.
 if (process.argv.includes('--zip')) for (const o of outs) {
-  const name = o.endsWith('firefox') ? 'Umbra-Firefox' : 'Umbra', tmp = fs.mkdtempSync(path.join(path.dirname(o), '.zip-')), z = path.join(path.dirname(o), name + '.zip');
+  const shop = o.endsWith('store'), name = o.endsWith('firefox') ? 'Umbra-Firefox' : shop ? 'Umbra-Store' : 'Umbra', tmp = fs.mkdtempSync(path.join(path.dirname(o), '.zip-')), z = path.join(path.dirname(o), name + '.zip');
   // The browser makes _metadata itself.
   fs.cpSync(o, path.join(tmp, name), { recursive: true, filter: f => path.basename(f) !== '_metadata' }); fs.rmSync(z, { force: true });
   // Windows has its own tar that can make a zip, the one from Git cannot.
-  if (process.platform === 'win32') execFileSync(path.join(process.env.SystemRoot, 'System32/tar.exe'), ['-a', '-c', '-f', z, name], { cwd: tmp }); else execFileSync('zip', ['-qr', z, name], { cwd: tmp });
+  if (process.platform === 'win32') execFileSync(path.join(process.env.SystemRoot, 'System32/tar.exe'), ['-a', '-c', '-f', z, ...(shop ? fs.readdirSync(path.join(tmp, name)) : [name])], { cwd: shop ? path.join(tmp, name) : tmp }); else execFileSync('zip', ['-qr', z, shop ? '.' : name], { cwd: shop ? path.join(tmp, name) : tmp });
   fs.rmSync(tmp, { recursive: true, force: true }); log(path.basename(z), version, (fs.statSync(z).size / 1e6).toFixed(1) + ' MB', name === 'Umbra' ? sign(z, version) ? 'signed' : 'NOT signed, no key' : '');
 }

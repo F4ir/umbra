@@ -23,9 +23,9 @@ const remember = async (x, yes) => { await change(c => { c.grabOk = c.grabOk.fil
 async function applyAll() { forgetHide(); await Promise.all([applyRules(), applyScripts(), applyPrivacy(), icons(), timers()]); }
 async function timers() {
   if (PRIVATE) return;
-  if (!FIREFOX && !(await api.alarms.get('self'))) await api.alarms.create('self', { periodInMinutes: 30 });
+  if (!FIREFOX && !STORE && !(await api.alarms.get('self'))) await api.alarms.create('self', { periodInMinutes: 30 });
   const c = await getCfg();
-  if (c.tellNew) { if (!(await api.alarms.get('version'))) await api.alarms.create('version', { delayInMinutes: 2, periodInMinutes: 1440 }); } else await api.alarms.clear('version');
+  if (!STORE && c.tellNew) { if (!(await api.alarms.get('version'))) await api.alarms.create('version', { delayInMinutes: 2, periodInMinutes: 1440 }); } else await api.alarms.clear('version');
   if (c.on && c.pauseUntil > Date.now()) await api.alarms.create('resume', { when: c.pauseUntil + 500 }); else await api.alarms.clear('resume');
   if (c.updates) { if (!(await api.alarms.get('yt'))) await api.alarms.create('yt', { delayInMinutes: 1, periodInMinutes: 180 }); if (!(await api.alarms.get('update'))) await api.alarms.create('update', { delayInMinutes: 3, periodInMinutes: 1440 }); } else { await api.alarms.clear('update'); await api.alarms.clear('yt'); }
 }
@@ -49,10 +49,10 @@ async function toggleSite(host, off) {
   await applyAll();
 }
 
-watch(); watchPopups(); watchOnce(); watchFake(); watchVersion();
-const afterIncognito = async filters => { if (filters !== null) await saveFilters(filters).catch(() => {}); await applyAll(); }; watchIncognito(afterIncognito);
+watch(); watchPopups(); watchOnce(); watchFake(); if (!STORE) watchVersion();
+const afterIncognito = async filters => { if (filters !== null) await saveFilters(filters).catch(() => {}); await applyAll(); }; if (!STORE) watchIncognito(afterIncognito);
 api.webNavigation.onCommitted.addListener(runScripts);
-api.alarms.onAlarm.addListener(a => { if (PRIVATE) return; if (a.name === 'resume') applyAll(); if (a.name === 'update') update().catch(() => {}); if (a.name === 'yt') checkYoutube().catch(() => {}); if (a.name === 'self') checkSelf(); if (a.name === 'version') checkVersion().catch(() => {}); });
+api.alarms.onAlarm.addListener(a => { if (PRIVATE) return; if (a.name === 'resume') applyAll(); if (a.name === 'update') update().catch(() => {}); if (a.name === 'yt') checkYoutube().catch(() => {}); if (!STORE && a.name === 'self') checkSelf(); if (!STORE && a.name === 'version') checkVersion().catch(() => {}); });
 api.contextMenus.onClicked.addListener((i, t) => { if (t && i.menuItemId === 'pick') pick(t.id); if (t && i.menuItemId === 'copy') copyLink(t.id, i.linkUrl ?? i.pageUrl ?? t.url); if (t && i.menuItemId === 'where' && i.linkUrl) whereTo(t, i.linkUrl).catch(() => {}); });
 api.commands.onCommand.addListener(async (cmd, t) => { t ??= (await api.tabs.query({ active: true, lastFocusedWindow: true }))[0]; if (!t) return; if (cmd === 'pick') pick(t.id); else { await toggleSite(hostOf(t.url)); api.tabs.reload(t.id); } });
 
@@ -61,13 +61,13 @@ api.runtime.onInstalled.addListener(async d => { if (PRIVATE) return; loosen().c
   // From before Umbra: what IP grabbers may have left in this browser.
   forget((await data('data/grab.txt')).split('\n').flatMap(x => ['http://' + x, 'https://' + x]));
   if (d.reason === 'install') api.tabs.create({ url: chrome.runtime.getURL('options.html#welkom') }); });
-api.runtime.onStartup.addListener(() => { if (!PRIVATE) { tidy(); setup(); stopIncognito(afterIncognito, true); } });
-if (PRIVATE) { icons(); menus(); } else { checkSelf(); renewed().catch(() => {}); }
+api.runtime.onStartup.addListener(() => { if (!PRIVATE) { tidy(); setup(); if (!STORE) stopIncognito(afterIncognito, true); } });
+if (PRIVATE) { icons(); menus(); } else if (!STORE) { checkSelf(); renewed().catch(() => {}); }
 // A setting changed in a private window also counts here, and the other way round. Rules and page scripts are shared already.
 let soon; onCfg(() => { forgetHide(); clearTimeout(soon); soon = setTimeout(() => { icons(); applyPrivacy(); timers(); }, 200); });
 
 const page = {
-  async get(m) { return { cfg: await getCfg(), info: await data('data/groups.json'), dyn: await (async () => { const dyn = await saved('dyn'); return dyn && { time: dyn.time, lines: dyn.lines }; })(), version: chrome.runtime.getManifest().version, news: await news(), full: m.full ? await noRoom() : [], inc: await incognito(), yt: await (async () => { const { r, ...s } = await ytState(); return s; })() }; },
+  async get(m) { return { cfg: await getCfg(), info: await data('data/groups.json'), dyn: await (async () => { const dyn = await saved('dyn'); return dyn && { time: dyn.time, lines: dyn.lines }; })(), version: chrome.runtime.getManifest().version, news: STORE ? '' : await news(), full: m.full ? await noRoom() : [], inc: STORE ? null : await incognito(), yt: await (async () => { const { r, ...s } = await ytState(); return s; })() }; },
   async set(m) {
     // No longer allowed: then what that site left behind goes too.
     if (Array.isArray(m.cfg.grabOk) && !PRIVATE) { const gone = (await getCfg()).grabOk.filter(x => !m.cfg.grabOk.includes(x)).map(x => x.split('/')[0]); if (gone.length) await forget(gone.flatMap(x => ['http://' + x, 'https://' + x])); }
@@ -77,8 +77,8 @@ const page = {
     return getCfg();
   },
   ytNow: () => checkYoutube(),
-  newest: () => checkVersion(false),
-  async incognito(m) { if (m.on) { await startIncognito(); await applyAll(); } else await stopIncognito(afterIncognito); return { inc: await incognito() }; },
+  newest: () => STORE ? null : checkVersion(false),
+  async incognito(m) { if (STORE) return { inc: null }; if (m.on) { await startIncognito(); await applyAll(); } else await stopIncognito(afterIncognito); return { inc: await incognito() }; },
   async site(m) { await toggleSite(m.host, m.off); return getCfg(); },
   async tab(m) { return (await tab(m.id)) ?? null; },
   async pick(m) { await pick(m.id); },

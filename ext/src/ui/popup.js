@@ -28,7 +28,7 @@ function groups() {
 }
 const YT = /(^|\.)youtube(-nocookie)?\.com$/;
 const list = async (key, on) => { const h = host(); cfg = await send({ what: 'set', cfg: { [key]: on ? [...cfg[key].filter(x => x !== h), h] : cfg[key].filter(x => !(h === x || h.endsWith('.' + x))) } }); };
-const openMenu = async name => { menu = menu === name ? '' : name; note = ''; if (menu === 'tools') vid = await video(tab.id); draw(); };
+const openMenu = async name => { menu = menu === name ? '' : name; note = ''; if (!STORE && menu === 'tools') vid = await video(tab.id); draw(); };
 // Speed, volume and more for the page you are on.
 function tools() {
   const hst = host(), pick = (label, items, cur, fn) => h('.pickr', h('span', label), h('.seg', items.map(([v, n]) => h('button', { type: 'button', 'aria-pressed': String(Math.abs(v - cur) < .01), onclick: async () => { await fn(tab.id, v); vid = await video(tab.id); draw(); } }, n))));
@@ -40,7 +40,7 @@ function tools() {
 }
 // Incognito mode: on at once, off only after you saw what goes away.
 function incog() {
-  if (!inc && inc !== null || tab?.incognito) return '';
+  if (STORE || !inc && inc !== null || tab?.incognito) return '';
   const off = async () => { busy = true; draw(); try { ({ inc } = await send({ what: 'incognito', on: false })); } finally { busy = false; menu = ''; } draw(); };
   if (busy) return h('section', h('.row', icon('mask'), h('span', t.incBusy)));
   if (inc && menu === 'inc') return h('section.help', h('p', t.incAsk(inc.tabs)), h('.two', h('button.btn.go', { type: 'button', onclick: off }, t.incStop), h('button.btn', { type: 'button', onclick: () => { menu = ''; draw(); } }, t.incStay)));
@@ -81,13 +81,13 @@ function draw() {
     news ? h('button.upd', { type: 'button', onclick: () => page('app') }, h('span', t.nvYes(news)), h('b', t.nvOpen)) : '',
     hero, may ? '' : h('section.help', h('p', t.mayH), h('.two', h('button.btn.go', { type: 'button', onclick: allow }, t.mayGo))), facts.length ? h('.facts', facts.map(f => h('span', f))) : '',
     on && channel && !['tools', 'help'].includes(menu) ? h('section', h('.row.chan', { title: channel.name }, h('span', t.channel(channel.name), h('small', t.channelHint)), toggle(cfg.channels.some(c => c.id === channel.id), t.channel(channel.name), async v => { cfg = await send({ what: 'set', cfg: { channels: v ? [...cfg.channels, channel] : cfg.channels.filter(c => c.id !== channel.id) } }); reload(); }))) : '',
-    on && menu === 'tools' ? tools() : on && menu === 'help' ? help() : on && menu === 'pause' ? '' : on ? h('section', rows.length ? h('.list', rows) : h('.row.mut', t.clean)) : off ? h('.facts', t.offHint) : '',
+    !STORE && on && menu === 'tools' ? tools() : on && menu === 'help' ? help() : on && menu === 'pause' ? '' : on ? h('section', rows.length ? h('.list', rows) : h('.row.mut', t.clean)) : off ? h('.facts', t.offHint) : '',
     ['tools', 'help'].includes(menu) ? '' : incog(),
     h('.acts', on ? h('button.btn', { type: 'button', onclick: async () => { await send({ what: 'pick', id: tab.id }); close(); } }, icon('target'), t.hidePart) : '',
       all ? h('button.btn' + (on ? '' : '.wide'), { type: 'button', 'aria-expanded': String(menu === 'pause'), onclick: () => openMenu('pause') }, icon('pause'), t.pause) : '',
       all && menu === 'pause' ? h('.menu', [[t.pause30, () => ({ pauseUntil: Date.now() + 18e5 })], [t.pauseDay, () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(7, 0, 0, 0); return { pauseUntil: +d }; }], [t.pauseEver, () => ({ on: false })]].map(([n, f]) => h('button.btn', { type: 'button', onclick: async () => { cfg = await send({ what: 'set', cfg: f() }); menu = ''; draw(); if (hst) reload(); } }, n))) : '',
-      on ? h('button.btn', { type: 'button', 'aria-expanded': String(menu === 'tools'), onclick: () => openMenu('tools') }, icon('tools'), t.tools) : '',
-      on ? h('button.btn', { type: 'button', 'aria-expanded': String(menu === 'help'), onclick: () => openMenu('help') }, icon('help'), t.broken) : ''),
+      on && !STORE ? h('button.btn', { type: 'button', 'aria-expanded': String(menu === 'tools'), onclick: () => openMenu('tools') }, icon('tools'), t.tools) : '',
+      on ? h('button.btn' + (STORE ? '.wide' : ''), { type: 'button', 'aria-expanded': String(menu === 'help'), onclick: () => openMenu('help') }, icon('help'), t.broken) : ''),
   ].filter(x => x !== ''));
   const l = document.querySelector('.list'); if (l) l.scrollTop = old;
   if (focus >= 0) { const all1 = [...document.querySelectorAll('button')]; (all1[focus]?.textContent === label0 ? all1[focus] : all1.find(b => b.textContent === label0))?.focus({ preventScroll: true }); }

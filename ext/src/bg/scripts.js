@@ -12,7 +12,7 @@ const PLAYERS = 'youtube.com youtube-nocookie.com youtubekids.com twitch.tv netf
 const TOP_ONLY = new Set(['cookies', 'popups', 'notify', 'social']);
 export const applyScripts = serial(async () => {
   const c = await getCfg(), { groups, scripts } = await data('data/groups.json'), list = [];
-  if (await incognitoOn()) list.push({ id: 'first', js: ['content/first.js'], matches: ['<all_urls>'], excludeMatches: [], allFrames: false, runAt: 'document_start', persistAcrossSessions: true });
+  if (!STORE && await incognitoOn()) list.push({ id: 'first', js: ['content/first.js'], matches: ['<all_urls>'], excludeMatches: [], allFrames: false, runAt: 'document_start', persistAcrossSessions: true });
   if (isOn(c)) {
     const YT = ['*://*.youtube.com/*', '*://*.youtube-nocookie.com/*'];
     const not = [...patternsFor([...c.off, ...c.soft]), ...(c.yt.on ? [] : YT), ...(c.channels.length ? ['*://*.youtube.com/*umbra=off*'] : [])];
@@ -39,8 +39,8 @@ export const applyScripts = serial(async () => {
     // Also on pages with an allowed channel: this script brings you back when you open another video.
     if (c.yt.on) add('youtube', ['content/youtube.js'], { matches: YT, excludeMatches: patternsFor(c.off) });
     // Things you turned on for one site.
-    if (c.dark.length) add('dark', undefined, { css: ['content/dark.css'], matches: patternsFor(c.dark), excludeMatches: [], allFrames: false });
-    if (c.unlock.length) add('unlock', ['content/unlock.js'], { css: ['content/unlock.css'], matches: patternsFor(c.unlock), excludeMatches: [], world: 'MAIN', matchOriginAsFallback: false });
+    if (!STORE && c.dark.length) add('dark', undefined, { css: ['content/dark.css'], matches: patternsFor(c.dark), excludeMatches: [], allFrames: false });
+    if (!STORE && c.unlock.length) add('unlock', ['content/unlock.js'], { css: ['content/unlock.css'], matches: patternsFor(c.unlock), excludeMatches: [], world: 'MAIN', matchOriginAsFallback: false });
     // Sites you open to watch something may start by themselves.
     if (c.autoplay) add('autoplay', ['content/autoplay.js'], { world: 'MAIN', excludeMatches: [...patternsFor(c.off), ...patternsFor(PLAYERS)] });
   }

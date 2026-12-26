@@ -145,6 +145,8 @@ Umbra collects nothing, has no server and no account. The statistics stay in you
 | [SponsorBlock](https://sponsor.ajay.app) | Sponsor segments on YouTube. It gets a small piece of a code, so it cannot tell which video you watch |
 | unshorten.me, redirectcheck.org, domainee.dev or microlink.io | Only when you choose Do not allow for an IP grabber, or ask where a link goes. They get to see that link |
 
+More in [PRIVACY.md](PRIVACY.md).
+
 ## Build it yourself
 
 You need [Node.js](https://nodejs.org) 22 or newer.
@@ -155,7 +157,7 @@ npm ci
 node build.mjs --fresh --zip
 ```
 
-The extensions end up in `out/umbra` and `out/umbra-firefox`. `--fresh` fetches the newest filter lists, `--zip` also makes the two zips for a release. `Umbra.sig`, the signature, is only made with the key of the maker. If you publish your own version, make your own key and put its public half in `ext/lib/key.js`.
+The extensions end up in `out/umbra` and `out/umbra-firefox`. `--fresh` fetches the newest filter lists, `--zip` also makes the two zips for a release, and `--store` a smaller version for the Chrome Web Store: only the blocker, without video tools and incognito mode. `Umbra.sig`, the signature, is only made with the key of the maker. If you publish your own version, make your own key and put its public half in `ext/lib/key.js`.
 
 | Folder | What |
 |---|---|
@@ -185,6 +187,7 @@ The tests open a real Edge, Chrome or Firefox. On Windows, start with `node test
 | `test/chaos.mjs` | Does it keep protecting you while everything changes at the same time? |
 | `test/private.mjs` | Is anything from a private window saved? |
 | `test/settings.mjs` | Does every switch in the settings work, and is nothing in there twice? |
+| `test/store.mjs` | Is the version for the store only the blocker, and does it work? |
 | `test/version.mjs` | Does Umbra say once that there is a new version? |
 | `test/renew.mjs` | Does updating with one click work, and does a fake, damaged or half download change nothing? |
 | `test/unmask.mjs` | Does an IP grabber see anything before you choose Allow? |
