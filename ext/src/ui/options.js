@@ -82,7 +82,7 @@ function pageYt() {
     h('h1', t.nav_yt),
     opts(t.c_yt, '', yt('on', t.ytOn, t.ytOnH), cfg.yt.on ? [yt('skip', t.ytSkip, t.ytSkipH), yt('sponsor', t.sponsor, t.sponsorH),
       cfg.yt.sponsor ? h('.opt', h('div', h('b', { style: 'margin-bottom:8px' }, t.cats), h('.chips', CATS.slice(1).map(c => h('button.chip', { type: 'button', 'aria-pressed': String(cfg.yt.cats.includes(c)), onclick: async () => { await set({ yt: { cats: cfg.yt.cats.includes(c) ? cfg.yt.cats.filter(x => x !== c) : [...cfg.yt.cats, c] } }); draw(); } }, t['cat_' + c]))))) : null] : null),
-    cfg.yt.on ? [ytStatus(), opts(t.watch, '', opt(t.quality, t.qualityH, seg([['', t.qAuto], ['hd720', '720p'], ['hd1080', '1080p'], ['hd1440', '1440p'], ['hd2160', '4K']], cfg.yt.quality, async v => { await set({ yt: { quality: v } }); draw(); })), yt('noNext', t.noNext, t.noNextH), yt('awake', t.awake, t.awakeH)),
+    cfg.yt.on ? [ytStatus(), STORE ? null : opts(t.watch, '', opt(t.quality, t.qualityH, seg([['', t.qAuto], ['hd720', '720p'], ['hd1080', '1080p'], ['hd1440', '1440p'], ['hd2160', '4K']], cfg.yt.quality, async v => { await set({ yt: { quality: v } }); draw(); })), yt('noNext', t.noNext, t.noNextH), yt('awake', t.awake, t.awakeH)),
       opts(t.c_hide, '', yt('shorts', t.shorts, t.shortsH), yt('comments', t.comments, t.commentsH), yt('focus', t.focus, t.focusH))] : null,
     h('.card', h('h2', t.channels), h('p', t.channelsH), cfg.channels.length ? h('.items', cfg.channels.map(c => h('.item', h('span', c.name), h('button.btn.bare', { type: 'button', onclick: async () => { await set({ channels: cfg.channels.filter(x => x.id !== c.id) }); draw(); } }, t.remove)))) : h('p.empty', t.channelsNone)),
   ];

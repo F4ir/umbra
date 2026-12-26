@@ -11,6 +11,7 @@ async function look(from, link, store) {
   if (link) { await p.js(`[...document.querySelectorAll('main button')].find(x=>x.textContent==='Iets geven').click()`); await sleep(900); t(n + ': opens the page', (await b.tabs()).some(y => y.startsWith(link)), await b.tabs()); if (process.env.SHOT) { await b.cmd('Emulation.setDeviceMetricsOverride', { width: 1000, height: 640, deviceScaleFactor: 1, mobile: false }, p.s); await p.shot(process.env.SHOT + `/give${store ? 1 : 2}.png`); } }
   const w = await b.tab(); await w.go('https://example.com/'); await sleep(1500); const id = await p.js(`chrome.tabs.query({}).then(l=>l.find(x=>x.url.includes('example.com')).id)`); await b.cmd('Emulation.setDeviceMetricsOverride', { width: 372, height: 560, deviceScaleFactor: 1, mobile: false }, p.s); await open('popup.html?tab=' + id, 1200); x = await text();
   t(n + ': menu', /Iets verbergen/.test(x) && /Site werkt niet/.test(x) && /Hulpmiddelen/.test(x) === !store && /Incognito/.test(x) === !store, x); if (process.env.SHOT && link) await p.shot(process.env.SHOT + `/menu${store ? 1 : 2}.png`);
+  await open('options.html#yt', 500); x = await text(); t(n + ': settings for watching', /Beeldkwaliteit/.test(x) === !store && /Shorts verbergen/.test(x), x);
   for (const h of ['home', 'block', 'calm', 'privacy', 'yt', 'sites', 'rules', 'look']) { await open('options.html#' + h, 350); if ((await text()).length < 150 || /undefined/.test(await text())) t(n + ' page ' + h, false, await text()); }
   t(n + ': no errors', !b.seen.length, b.seen); await b.stop();
 }

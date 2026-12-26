@@ -56,7 +56,7 @@ import { tell } from './tell.js';
   };
   if (top) {
     document.addEventListener(KEY + 'p', e => { try { seen = JSON.parse(e.detail); } catch { return; } if (loadedOff) return; if (seen.stuck) report('stuck'); if (seen.plays && !asked) { asked = ' '; tell({ what: 'fine' }); } });
-    pass = () => document.dispatchEvent(new CustomEvent(KEY + 'c', { detail: JSON.stringify({ quality: cfg.quality, next: cfg.noNext, awake: cfg.awake }) }));
+    pass = () => document.dispatchEvent(new CustomEvent(KEY + 'c', { detail: JSON.stringify(STORE ? {} : { quality: cfg.quality, next: cfg.noNext, awake: cfg.awake }) }));
     pass(); addEventListener('yt-navigate-finish', () => pass(), true);
   }
 
