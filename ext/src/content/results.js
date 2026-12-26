@@ -6,7 +6,7 @@ import { read, tell } from './tell.js';
   const kind = engine(location.hostname); if (!kind) return;
   let cfg = withDefaults((await read(['cfg']))?.cfg), all = false;
   // Turned off while this page is open: then everything comes back.
-  const live = () => cfg.results && isOn(cfg) && !inList(location.hostname, cfg.off) && !inList(location.hostname, cfg.soft);
+  const live = () => cfg.hits && isOn(cfg) && !inList(location.hostname, cfg.off) && !inList(location.hostname, cfg.soft);
   const nl = isNl(cfg), hidden = new Set(); let blocks = new Map();
   const T = nl ? { hide: h => `${h} niet meer tonen`, gone: h => `${h} staat niet meer in je zoekresultaten.`, old: 'Dat lukte niet. Ververs de pagina en probeer het opnieuw.', back: 'Terug', n: n => n === 1 ? 'Umbra verbergt hier 1 resultaat.' : `Umbra verbergt hier ${n} resultaten.`, show: 'Toon', less: 'Verberg weer' }
     : { hide: h => `Never show ${h}`, gone: h => `${h} is gone from your search results.`, old: 'That did not work. Reload the page and try again.', back: 'Undo', n: n => n === 1 ? 'Umbra hides 1 result here.' : `Umbra hides ${n} results here.`, show: 'Show', less: 'Hide again' };

@@ -61,7 +61,7 @@ const pageCalm = () => [
   ...top('calm'),
   opts(t.c_look, '', flip('cookies', t.cookies, t.cookiesH), group('popups', t.popups, t.popupsH), opt(t.notify, t.notifyH, toggle(cfg.notify, t.notify, v => set({ notify: v, groups: { notify: v } })))),
   opts(t.c_parts, t.c_partsH, flip('autoplay', t.autoplay, t.autoplayH), group('social', t.social, t.socialH), group('chat', t.chat, t.chatH)),
-  opts(t.c_search, '', flip('results', t.results, t.resultsH), group('ai', t.ai, t.aiH)),
+  opts(t.c_search, '', flip('hits', t.results, t.resultsH), group('ai', t.ai, t.aiH)),
 ];
 const pagePrivacy = () => [
   ...top('privacy'),

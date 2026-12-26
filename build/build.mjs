@@ -51,12 +51,22 @@ const STANDIN = `||imasdk.googleapis.com/js/sdkloader/ima3.js$script,redirect=go
 ||connect.facebook.net^$xhr,redirect=noop.txt
 @@||canyoublockit.com^$popup
 `;
+// The lists hide the ads of Bing and take that back again with an exception, so they stayed. An own way of writing it is not taken back. Also for ads dressed up as a normal result.
+const BING = `bing.com##li.b_ad
+bing.com##li.b_adLastChild
+bing.com##li.b_adBottom
+bing.com##div.pa_sb
+bing.com##.b_split_card:has(> .b_magSponsored)
+bing.com##.b_magSponsored
+bing.com###b_results > li:has(h2 a[href*="bing.com/aclk"])
+bing.com###b_results > li:has(h2 a[href*="bing.com/aclick"])
+`;
 // The list only knows the English and German name of the AI overview. This looks at what it is, so it works in every language.
 const AI = `google.*###Odp5De:has([data-aioc])
 google.*##[role="listitem"]:has(a[href*="udm=50"])
 bing.com###b-scopeListItem-copilotsearch
 `;
-const OWN = { ai: AI, ads: STANDIN, privacy: THIRD, cookies: `${DPG}##+js(aeld, click, /isTrusted.*stopImmediatePropagation/)\n` };
+const OWN = { ai: AI, ads: STANDIN + BING, privacy: THIRD, cookies: `${DPG}##+js(aeld, click, /isTrusted.*stopImmediatePropagation/)\n` };
 import { GRAB, GRAB_NAME, HOME, readGrab, SPY, TUNNEL } from '../ext/lib/grab.js';
 const grabbers = [...new Set([...readGrab(fs.readFileSync(path.join(root, 'build/grabbers.txt'), 'utf8')), ...readGrab(await getList(GRAB).catch(() => ''))])];
 const texts = {};

@@ -15,7 +15,7 @@ for (let seed = from; seed < from + rounds; seed++) {
   const many = n => Array.from({ length: n }, () => kind !== 'google' ? one() : rnd(4) ? one() : wrapped(rnd(2))).join('') + (rnd(3) ? '' : kind === 'google' ? '<div class="r keep" data-q=x id=ask' + ++id + '><h3>Meer om te vragen</h3></div>' : '<li class="r keep">meer</li>');
   const top = '<!doctype html><meta charset=utf-8><style>body{margin:0;font:14px sans-serif}#rso,ol,#botstuff{width:600px;margin:10px 60px;padding:0;list-style:none}.r{display:block;min-height:26px}</style>';
   html = top + (kind === 'google' ? `<div id=search><div id=rso class=in>${many(3 + rnd(12))}</div></div><div id=botstuff>${rnd(2) ? `<div><div class=in>${many(1 + rnd(4))}</div><div id=bres class="r keep">Andere</div></div>` : ''}</div>` : `<ol class=in ${kind === 'bing' ? 'id=b_results' : ''}>${many(3 + rnd(14))}</ol>`);
-  let list = [], on = true, res = true; await set({ noHits: [], on: true, results: true, off: [], soft: [], lang: pick(['nl', 'en']), welcomed: true });
+  let list = [], on = true, res = true; await set({ noHits: [], on: true, hits: true, off: [], soft: [], lang: pick(['nl', 'en']), welcomed: true });
   const url = kind === 'google' ? 'https://www.google.nl/search?q=' + seed : kind === 'bing' ? 'https://www.bing.com/search?q=' + seed : 'https://duckduckgo.com/?q=' + seed, go = async () => { await p.go('about:blank'); await p.go(url + (rnd(2) ? '&slow=1' : '')); await sleep(420); };
   const check = async what => {
     steps++; log.push(what); let x; for (let i = 0; i < 12; i++) { x = await p.js(`(()=>{const L=${JSON.stringify(on && res ? list : [])},w=[];for(const e of document.querySelectorAll('.r')){const h=e.dataset.h??'',out=!!h&&L.some(l=>h===l||h.endsWith('.'+l)),v=e.offsetHeight>0;if(v===out)w.push(e.id+':'+h+':'+(v?'still there':'gone'))}return w})()`); if (!x.length) return; await sleep(60); }
@@ -34,7 +34,7 @@ for (let seed = from; seed < from + rounds; seed++) {
     else if (what === 'href' && kind === 'duck') { const h = pick(HOSTS.filter(Boolean)); await p.js(`(()=>{const e=document.querySelectorAll('.r[data-h]')[${rnd(5)}];if(e){e.dataset.h=${JSON.stringify(h)};e.querySelector('a').href='https://${h}/n'}return 1})()`); }
     else if (what === 'shuffle') await p.js(`(()=>{for(const l of document.querySelectorAll('.in'))for(const e of [...l.children].sort((a,b)=>(a.id>b.id?1:-1)*${rnd(2) ? 1 : -1}))l.append(e);return 1})()`);
     else if (what === 'wrap' && kind === 'google') await p.js(`(()=>{const e=document.querySelectorAll('.r[data-h]')[${rnd(5)}];if(e){const d=document.createElement('div');e.replaceWith(d);d.append(e)}return 1})()`);
-    else if (what === 'switch') { on = !on; await set({ on }); await sleep(100); if (on) await go(); } else if (what === 'results') { res = !res; await set({ results: res }); await sleep(100); if (res) await go(); } else if (what === 'reload') await go(); else if (what === 'clear') { list = []; await set({ noHits: [] }); } else continue;
+    else if (what === 'switch') { on = !on; await set({ on }); await sleep(100); if (on) await go(); } else if (what === 'results') { res = !res; await set({ hits: res }); await sleep(100); if (res) await go(); } else if (what === 'reload') await go(); else if (what === 'clear') { list = []; await set({ noHits: [] }); } else continue;
     await check(what);
   }
 }

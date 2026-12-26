@@ -22,14 +22,14 @@ Most ad blockers keep their best parts for a paid version, or let some ads throu
 ## What it does
 
 **Blocking**
-- Ads, trackers and dangerous sites, with the same filter lists uBlock Origin uses.
+- Ads, trackers and dangerous sites, with the same filter lists uBlock Origin uses. Sponsored results in Google, Bing and DuckDuckGo go too.
 - Cookie notices: Umbra clicks "reject" for you.
 - Pop-ups and windows a site opens by itself. Links you click, signing in and paying keep working.
 - Redirects to ad sites, also through a detour. Do you go to such a site yourself? Then it just opens.
 - Sites hardly notice there is a blocker, so you rarely get asked to turn it off.
 
 **Search results**
-- Tired of the same site in every search? Point at a result in Google, Bing or DuckDuckGo and click the eye next to it. You will not see that site there again. A line above the results says how many are hidden, and you can always bring them back.
+- Tired of the same site in every search? Turn this on in the settings, point at a result in Google, Bing or DuckDuckGo and click the eye next to it. You will not see that site there again. A line above the results says how many are hidden, and you can always bring them back.
 - AI overviews and AI buttons can go too, also when your Google is not in English. That is a switch in the settings.
 
 **IP grabbers**

@@ -25,7 +25,7 @@ export const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()
 const defaults = {
   on: true, pauseUntil: 0, groups: {}, off: [], soft: [], dark: [], unlock: [], autoplay: false,
   yt: { on: true, skip: true, sponsor: true, cats: ['sponsor'], shorts: false, quality: '', noNext: false, awake: true, comments: false, focus: false }, channels: [],
-  cookies: true, popups: true, windows: true, pops: [], gpc: true, links: true, notify: true, webrtc: false, thirdParty: false, warn: true, grab: true, grabOk: [], grabNo: [], fake: true, fakeOk: [], paste: true, pasteOk: [], loc: true, locYes: [], locNo: [], results: true, noHits: [],
+  cookies: true, popups: true, windows: true, pops: [], gpc: true, links: true, notify: true, webrtc: false, thirdParty: false, warn: true, grab: true, grabOk: [], grabNo: [], fake: true, fakeOk: [], paste: true, pasteOk: [], loc: true, locYes: [], locNo: [], hits: false, noHits: [],
   badge: true, updates: true, tellNew: true, filters: '', lists: [],
   theme: 'dark', accent: 'violet', lang: '', welcomed: false,
 };
@@ -48,6 +48,8 @@ const CHECK = {
 export function withDefaults(c) {
   const out = structuredClone(defaults);
   if (isObj(c)) for (const k in out) if (Object.hasOwn(c, k)) out[k] = CHECK[k] ? CHECK[k](c[k]) : typeof c[k] === typeof out[k] ? c[k] : out[k];
+  // Hiding sites from search results was on by itself in 1.13.0. Now only for who really used it.
+  if (isObj(c) && c.hits === undefined && c.results === true && out.noHits.length) out.hits = true;
   return out;
 }
 export const isOn = c => c.on && !(c.pauseUntil > Date.now());
